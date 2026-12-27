@@ -11,7 +11,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import auth, episodes, governance, people
 from app.core.config import get_settings
-from app.core.db import SessionLocal
+from app.core.db import SessionLocal, engine
 from app.services.alerts import run_escalations
 
 log = logging.getLogger("praana")
@@ -44,6 +44,19 @@ app = FastAPI(title="PRAANA API", version="0.1.0",
                           "Rules ship as DRAFT; LOCAL-PROTOCOL-REQUIRED values must be approved before activation. Synthetic data only in development.",
               lifespan=lifespan)
 s = get_settings()
+
+
+# Registered BEFORE CORSMiddleware so it sits inside it: an unexpected error becomes a JSON 500 that still
+# carries CORS headers. Without this, browsers report every server error as "Failed to fetch" / CORS.
+@app.middleware("http")
+async def catch_unhandled(request: Request, call_next):
+    try:
+        return await call_next(request)
+    except Exception:
+        log.exception("unhandled error on %s %s", request.method, request.url.path)
+        return JSONResponse(status_code=500, content={"detail": "Internal error – the event has been logged"})
+
+
 app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",")], allow_credentials=False,
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -71,3 +84,36 @@ for r in (auth.router, people.router, episodes.router, governance.router):
 @app.get("/api/v1/health", tags=["System"])
 def health():
     return {"status": "ok", "env": s.env, "build": "working-specification – not for clinical use"}
+
+
+def _db_error_kind(e: Exception) -> str:
+    """Classify a database failure without revealing hosts, users or passwords."""
+    msg = str(e).lower()
+    for needle, kind in (("password authentication failed", "authentication_failed: check PRAANA_DATABASE_URL user/password"),
+                         ("could not translate host", "host_not_found: check the Neon host name"),
+                         ("name or service not known", "host_not_found: check the Neon host name"),
+                         ('database "', "database_not_found: check the database name at the end of the URL (Neon default: neondb)"),
+                         ("does not exist", "schema_missing: run 'alembic upgrade head' against this database"),
+                         ("ssl", "ssl_error: keep ?sslmode=require in the URL"),
+                         ("timeout", "timeout: database unreachable or still waking up"),
+                         ("connection refused", "unreachable: check the Neon host and that the project is active"),
+                         ("can't load plugin", "bad_url_scheme: URL must start with postgresql://")):
+        if needle in msg:
+            return kind
+    return type(e).__name__
+
+
+@app.get("/api/v1/health/db", tags=["System"])
+def health_db():
+    from sqlalchemy import text
+    try:
+        with engine().connect() as c:
+            c.execute(text("select 1"))
+            rev = c.execute(text("select version_num from alembic_version")).scalar()
+            rules = c.execute(text("select count(*) from rule_versions")).scalar()
+            demo = c.execute(text("select count(*) from users where is_synthetic")).scalar()
+        return {"database": "ok", "schema_revision": rev, "rules_seeded": rules, "synthetic_users": demo,
+                "demo_mode": s.demo_mode, "cors_origins": [o.strip() for o in s.cors_origins.split(",")]}
+    except Exception as e:  # report the class of failure only
+        log.exception("database health check failed")
+        return JSONResponse(status_code=503, content={"database": "error", "kind": _db_error_kind(e)})

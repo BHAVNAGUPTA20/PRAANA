@@ -37,6 +37,8 @@ def otp_request(body: OtpRequest, db: Session = Depends(get_db)):
     out = {"sent": True, "expires_in": s.otp_ttl_seconds}
     if s.is_dev:
         out["dev_code"] = code  # DEVELOPMENT ONLY – never returned in production
+    elif s.demo_mode and db.execute(select(m.User.id).where(m.User.phone == body.phone, m.User.is_synthetic.is_(True))).first():
+        out["dev_code"] = code  # DEMO DEPLOYMENT – synthetic accounts only; real phone numbers never get a code here
     return out
 
 
@@ -108,7 +110,7 @@ def staff_login(body: StaffLogin, db: Session = Depends(get_db)):
 
 @router.get("/dev/totp/{username}", summary="DEVELOPMENT ONLY: current TOTP for a synthetic staff account")
 def dev_totp(username: str, db: Session = Depends(get_db)):
-    if not get_settings().is_dev:
+    if not get_settings().demo_helpers:
         raise HTTPException(404)
     u = db.execute(select(m.User).where(m.User.username == username, m.User.is_synthetic.is_(True))).scalar_one_or_none()
     if not u:

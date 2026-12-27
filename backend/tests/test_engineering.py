@@ -184,3 +184,55 @@ def test_checkin_symptom_screen_records_explicit_negatives(h, db, client):
     assert got["CLN-095"]["findings"] == []        # wound option seen, not ticked
     assert got["CLN-086"]["ml"] == 700 and got["CLN-086"]["dizzy"] is False
     assert "CLN-040" not in got                    # follow-up never shown → not recorded (missing ≠ normal)
+
+
+# ------------------------------------------------------------------ deployment hardening (Render / Vercel / Neon)
+def test_database_url_scheme_normalised_for_psycopg3():
+    from app.core.config import Settings
+    for raw in ("postgres://u:p@ep-x.neon.tech/neondb?sslmode=require",
+                "postgresql://u:p@ep-x.neon.tech/neondb?sslmode=require&channel_binding=require",
+                " postgresql+psycopg://u:p@ep-x.neon.tech/neondb?sslmode=require "):
+        url = Settings(database_url=raw).database_url
+        assert url.startswith("postgresql+psycopg://") and url.endswith(raw.strip().split("://", 1)[1])
+
+
+def test_server_error_still_carries_cors_headers(client, monkeypatch):
+    from app.api import auth as auth_api
+    from app.core.config import get_settings
+    origin = get_settings().cors_origins.split(",")[0].strip()
+    def boom(*a, **k):
+        raise RuntimeError("simulated database outage")
+    monkeypatch.setattr(auth_api.sec, "new_otp", boom)
+    from fastapi.testclient import TestClient
+    from app.main import app
+    c = TestClient(app, raise_server_exceptions=False)
+    r = c.post("/api/v1/auth/otp/request", json={"phone": "9990000001"}, headers={"Origin": origin})
+    assert r.status_code == 500 and r.json()["detail"].startswith("Internal error")
+    assert r.headers.get("access-control-allow-origin") == origin
+
+
+def test_demo_mode_shows_codes_for_synthetic_accounts_only(h, client, monkeypatch):
+    from app.core.config import get_settings
+    s = get_settings()
+    monkeypatch.setattr(s, "env", "production")
+    monkeypatch.setattr(s, "demo_mode", False)
+    assert "dev_code" not in client.post("/api/v1/auth/otp/request", json={"phone": "9990000001"}).json()
+    assert client.get("/api/v1/auth/dev/totp/nurse1").status_code == 404
+    monkeypatch.setattr(s, "demo_mode", True)
+    assert "dev_code" in client.post("/api/v1/auth/otp/request", json={"phone": "9990000001"}).json()   # synthetic patient
+    assert "dev_code" not in client.post("/api/v1/auth/otp/request", json={"phone": "9876543210"}).json()  # any real number
+    assert client.get("/api/v1/auth/dev/totp/nurse1").status_code == 200                                   # synthetic staff
+    db_user = client.get("/api/v1/auth/dev/totp/not_a_user")
+    assert db_user.status_code == 404
+
+
+def test_database_health_endpoint(client):
+    r = client.get("/api/v1/health/db")
+    assert r.status_code == 200 and r.json()["database"] == "ok" and r.json()["rules_seeded"] == 65
+
+
+def test_alembic_url_with_percent_encoded_password():
+    from alembic.config import Config
+    c = Config()
+    c.set_main_option("sqlalchemy.url", "postgresql+psycopg://u:p%40ss@h/db".replace("%", "%%"))
+    assert c.get_main_option("sqlalchemy.url") == "postgresql+psycopg://u:p%40ss@h/db"

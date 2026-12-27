@@ -1,6 +1,7 @@
 """Environment-based configuration. No secrets are hard-coded: values come from environment
 variables or a local .env file (see infra/.env.example)."""
 from functools import lru_cache
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,10 +23,28 @@ class Settings(BaseSettings):
     service_hours_text: str = "Messages are reviewed 8 am – 8 pm, Monday to Saturday (DEMO VALUE – set by institution)."
     emergency_number: str = "112"
     hospital_emergency_phone: str = "[set hospital emergency number]"
+    # Public demonstration deployments that hold ONLY synthetic data may set PRAANA_DEMO_MODE=true.
+    # It shows OTP codes and TOTP helpers for synthetic accounts only; production safeguards stay on.
+    demo_mode: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def _normalise_db_url(cls, v: str) -> str:
+        # Neon/Render/Heroku give postgres:// or postgresql://; pin the installed psycopg 3 driver.
+        v = v.strip()
+        for prefix in ("postgres://", "postgresql://"):
+            if v.startswith(prefix):
+                return "postgresql+psycopg://" + v[len(prefix):]
+        return v
 
     @property
     def is_dev(self) -> bool:
         return self.env in ("development", "test")
+
+    @property
+    def demo_helpers(self) -> bool:
+        """Development helpers (OTP shown on screen, TOTP helper) – synthetic accounts only outside development."""
+        return self.is_dev or self.demo_mode
 
 
 @lru_cache
