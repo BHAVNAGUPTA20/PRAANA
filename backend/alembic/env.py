@@ -24,7 +24,8 @@ from app.core.db import Base
 from app.core.config import get_settings
 import app.models  # noqa
 target_metadata = Base.metadata
-config.set_main_option("sqlalchemy.url", get_settings().database_url)
+# configparser treats "%" as interpolation: escape it so URL-encoded passwords (e.g. %40) work
+config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:

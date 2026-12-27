@@ -22,11 +22,17 @@ export function setToken(kind: "patient" | "staff", t: string | null) {
 
 export async function call<T = any>(path: string, opts: { method?: string; body?: unknown; token?: string | null; query?: Record<string, string> } = {}): Promise<T> {
   const q = opts.query ? "?" + new URLSearchParams(opts.query).toString() : "";
-  const res = await fetch(`${API}${path}${q}`, {
-    method: opts.method || (opts.body ? "POST" : "GET"),
-    headers: { "Content-Type": "application/json", ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
-    body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API}${path}${q}`, {
+      method: opts.method || (opts.body ? "POST" : "GET"),
+      headers: { "Content-Type": "application/json", ...(opts.token ? { Authorization: `Bearer ${opts.token}` } : {}) },
+      body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch {
+    // Network failure, blocked CORS, or a sleeping free-tier server. Status 0 lets callers queue offline work.
+    throw new ApiError(0, `Cannot reach the PRAANA server at ${API}. If it was idle it may take up to a minute to wake – please try again.`);
+  }
   if (!res.ok) {
     let msg = res.statusText;
     try { const j = await res.json(); msg = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch {}
