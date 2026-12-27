@@ -1,0 +1,25 @@
+MOD,Module,Status,Code,Tests,Limitation
+MOD-001,"Identity, registration & consent",Implemented,"backend/app/api/people.py (persons, notice, consents); api/auth.py; frontend Consent + Login","TST-077, TST-078, TST-079, TST-080; test_engineering (OTP lockout, MFA)",No HIS MRN lookup – identity check is MRN/DOB match only
+MOD-002,"Preferences, accessibility & channels",Partial,api/people.py PATCH /me/preferences; frontend lib/i18n.ts,"TST-096, TST-097",Hindi UI strings are an unvalidated draft; clinical content English only
+MOD-003,Caregiver access,Implemented,api/people.py caregivers; core/access.py scopes + token_version,"TST-081, TST-082",
+MOD-004,Concerns & questions,Implemented,api/episodes.py questions (ask/route/answer); patient Ask tab; clinician Questions tab,"TST-087, TST-088",
+MOD-005,Episode & pathway engine,Implemented,services/clinical.py activate_from_planned/actual; rules/facts.py,TST-001…TST-005,
+MOD-006,Pre-operative assessment & optimisation,Engine implemented; rules inactive,rules/evaluators.py RUL-013…029,see Rules sheet,Local thresholds require governance approval
+MOD-007,Nutrition,Engine implemented; rules inactive,"scoring/instruments.py nrs2002/bmi; evaluators RUL-010…012, 067, 068",TST-010…TST-016,
+MOD-008,Function & frailty,Engine implemented; rules inactive,scoring ecog/cfs/katz; evaluators,see Rules sheet,
+MOD-009,Psychosocial support,Engine implemented; rules inactive,scoring gad7/phq9; evaluators RUL-053…055 (self-harm terms → RED),see Rules sheet,PHQ-9 item 9 always surfaced
+MOD-010,Education library & teach-back,Partial,api/episodes.py education + teach-back; seed EDU items (status draft),TST-091 area,All education text is DRAFT pending clinical approval
+MOD-011,Inpatient recovery board,Partial,"clinician Patient record (timeline, observations, instruments)",e2e clinician_patient_record_and_discharge,No dedicated ward board view
+MOD-012,"Procedure modules (GI, stoma, urinary, feeding)",Implemented,clinical.py PTH activation; check-in stoma items; evaluators RUL-030…043,"TST-006…TST-009, TST-030 area",
+MOD-013,Discharge readiness,Implemented,"clinical.py discharge_checklist; override (surgeon, audited)",TST-044 area; e2e discharge,PRAANA shows gaps; it never decides fitness
+MOD-014,Adaptive home check-in,Implemented,clinical.py checkin_items/submit_checkin; patient CheckIn (offline queue),test_checkin_tap_budget…; e2e checkin_tap_count,≤8 taps verified for a well stoma patient
+MOD-015,Clinical rules engine,Implemented,services/rules_engine.py lifecycle + evaluate_episode; rules/catalogue.py,test_engineering lifecycle guards; all TST,
+MOD-016,"Alerts, tasks & escalation",Implemented,services/alerts.py; api/governance.py alerts; clinician Alert inbox/detail,test_engineering close rules; e2e alert detail,
+MOD-017,Role dashboards,Partial,"clinician portal: worklist, alerts, tasks, governance",e2e clinician_*,"Role-specific dashboards are filtered views, not separate designs"
+MOD-018,Pending results & transitions,Implemented,"api/episodes.py pending-results, results (scope-gated), follow-ups",TST-082,
+MOD-019,Outcomes & PROMs,Partial,api/episodes.py outcomes (Clavien–Dindo clinician-graded); qor15; EORTC stored unscored,test_engineering scoring,PROM schedules not automated; EORTC licence needed
+MOD-020,"Notifications, SMS & IVR",Partial,services/notify.py (console provider); api/governance.py IVR webhook,test_engineering IVR secret + emergency,No real SMS/IVR vendor connected
+MOD-021,AI services,Not implemented,—,"TST-105, TST-106 skipped",AI features deliberately not built in MVP
+MOD-022,"Privacy, rights & audit",Implemented (erasure manual),core/audit.py hash chain + DB trigger; rights requests; data-summary,TST-099…TST-103; test_engineering audit,"Erasure is a logged request, not automated"
+MOD-023,Administration & governance console,Implemented,"api/governance.py rules lifecycle, metrics, staff admin; clinician Rules + Service safety",e2e rules + governance,
+MOD-024,Integration gateway,Not implemented,—,—,No HIS/LIS/FHIR integration yet

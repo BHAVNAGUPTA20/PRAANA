@@ -1,0 +1,14 @@
+Check,Executed result
+home_chooser_loads,PASSED
+patient_otp_login_today,PASSED
+checkin_tap_count_well_stoma_patient,PASSED
+patient_adaptive_checkin_submits,PASSED
+patient_question_visible_until_answered,PASSED
+hindi_marked_unvalidated_draft,PASSED
+sos_emergency_screen,PASSED
+TST-064_emergency_info_offline,PASSED
+clinician_mfa_login_worklist,PASSED
+clinician_patient_record_and_discharge,PASSED
+clinician_alert_inbox_and_detail,PASSED
+rules_library_and_card,PASSED
+governance_metrics_and_audit_chain,PASSED

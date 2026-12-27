@@ -1,0 +1,72 @@
+{
+  "run_at": "2026-12-10T15:30:56",
+  "results": [
+    {
+      "check": "home_chooser_loads",
+      "status": "passed",
+      "seconds": 0.23
+    },
+    {
+      "check": "patient_otp_login_today",
+      "status": "passed",
+      "seconds": 0.65
+    },
+    {
+      "check": "checkin_tap_count_well_stoma_patient",
+      "status": "passed",
+      "taps": 7,
+      "target": "<=8",
+      "automation_seconds": 1.8
+    },
+    {
+      "check": "patient_adaptive_checkin_submits",
+      "status": "passed",
+      "seconds": 1.95
+    },
+    {
+      "check": "patient_question_visible_until_answered",
+      "status": "passed",
+      "seconds": 0.19
+    },
+    {
+      "check": "hindi_marked_unvalidated_draft",
+      "status": "passed",
+      "seconds": 0.26
+    },
+    {
+      "check": "sos_emergency_screen",
+      "status": "passed",
+      "seconds": 0.16
+    },
+    {
+      "check": "TST-064_emergency_info_offline",
+      "status": "passed",
+      "seconds": 2.57
+    },
+    {
+      "check": "clinician_mfa_login_worklist",
+      "status": "passed",
+      "seconds": 1.33
+    },
+    {
+      "check": "clinician_patient_record_and_discharge",
+      "status": "passed",
+      "seconds": 0.73
+    },
+    {
+      "check": "clinician_alert_inbox_and_detail",
+      "status": "passed",
+      "seconds": 1.04
+    },
+    {
+      "check": "rules_library_and_card",
+      "status": "passed",
+      "seconds": 1.0
+    },
+    {
+      "check": "governance_metrics_and_audit_chain",
+      "status": "passed",
+      "seconds": 1.27
+    }
+  ]
+}

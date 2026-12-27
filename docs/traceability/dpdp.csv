@@ -1,0 +1,29 @@
+DPDP,Requirement,Status,Implementation,Gap / owner
+DPDP-001,Lawful processing: consent or a legitimate use,Partial,Per-purpose consent; observation writes need care_monitoring consent (people.has_consent),Legitimate-use path not modelled separately
+DPDP-002,Purpose limitation,Partial,Purpose catalogue (PURPOSES),Writes are not tagged with purpose_id
+DPDP-003,"Standalone, clear notice with itemised data and purposes",Partial,Layered notice endpoint + UI,Notice text is a draft pending legal review
+DPDP-004,"Specific, informed, unambiguous consent per purpose (no bundled checkbox)",Implemented,Separate toggles per purpose; no bundling,
+DPDP-005,Withdrawal as easy as giving consent; consequences explained,Implemented,"POST /consents/{purpose}/withdraw; cancels check-ins, creates team task",
+DPDP-006,Consent managers (if used),Not applicable,No consent manager used,
+DPDP-007,Accuracy and completeness where data used for decisions,Implemented,"Validation, versioned corrections, staleness flag",
+DPDP-008,Data minimisation (field-level justification),Organisational,Field justification lives in the P register,Not enforced in code
+DPDP-009,"Reasonable security safeguards (encryption, access control, logging/monitoring, backups, continuity, contractual)",Partial,"bcrypt, TOTP MFA, RBAC, care-team assignment, denial monitoring",TLS/at-rest encryption are deployment duties; no Postgres RLS
+DPDP-010,Retain logs/records needed to detect and investigate unauthorised access (Rules require a minimum period – verify),Implemented,Append-only hash-chained audit with DB trigger,Retention period is a policy decision
+DPDP-011,Personal data breach intimation to each affected Data Principal and to the Board (initial without delay; detailed report within 72 hours unless extended),Not implemented,—,Breach-notification process is organisational
+DPDP-012,Erasure when purpose served or consent withdrawn – unless retention required by law,Partial,Erasure request logged to DPO queue,No automated erasure
+DPDP-013,Publish contact of DPO/authorised person,Partial,Config placeholder,DPO contact must be set
+DPDP-014,Grievance redressal (respond within period set by Rules – verify),Partial,Grievance request type,No SLA timers
+DPDP-015,Right to access information,Implemented,/me/data-summary incl. who viewed,
+DPDP-016,Right to correction and erasure,Partial,Staff versioned correction; patient request logged,
+DPDP-017,Right to nominate,Partial,Nomination request logged,No nominee account flow
+DPDP-018,Data processor contracts,Organisational,—,Processor contracts
+DPDP-019,Cross-border transfer,Deployment,—,Hosting location decision
+DPDP-020,Children's data – verifiable parental consent,Implemented (exclusion),Registration rejects age <18 (422),No parental-consent flow; children excluded
+DPDP-021,Persons with disability under lawful guardianship,Partial,Assisted/guardian consent with witness,Guardianship evidence not captured
+DPDP-022,"Significant Data Fiduciary obligations (if notified): DPO in India, independent data auditor, periodic DPIA and audit, algorithmic due diligence, possible localisation",Organisational,—,
+DPDP-023,"Research, archiving and statistical processing exemption only if Second Schedule standards met",Partial,Research consent is a separate purpose,No de-identified export
+DPDP-024,Role allocation: Data Fiduciary vs Processor,Organisational,—,
+DPDP-025,Current law (until DPDP core provisions commence): IT Act s43A and SPDI Rules 2011 (medical records = sensitive personal data) – verify status and transition,Organisational,—,
+DPDP-026,CERT-In incident reporting within 6 hours; ICT logs 180 days in India; clock sync,Partial,Logs exist,CERT-In 6-hour process and 180-day retention are organisational
+DPDP-027,Privacy impact assessment before go-live,Organisational,—,PIA required before go-live
+DPDP-028,Ethics committee & ICMR guidance for research and validation,Organisational,—,Ethics approval required for any study

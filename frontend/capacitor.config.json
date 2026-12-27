@@ -1,0 +1,7 @@
+{
+  "appId": "in.praana.app",
+  "appName": "PRAANA",
+  "webDir": "out",
+  "server": { "androidScheme": "https" },
+  "android": { "allowMixedContent": false }
+}

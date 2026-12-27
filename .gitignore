@@ -1,0 +1,9 @@
+**/.env
+infra/.env
+**/node_modules/
+frontend/.next/
+frontend/out/
+frontend/android/app/build/
+**/__pycache__/
+.pytest_cache/
+frontend/e2e/shots/FAIL_*

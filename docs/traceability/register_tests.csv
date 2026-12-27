@@ -1,0 +1,98 @@
+TST,Rule,Type,Scenario,Input,Expected,Test function,Executed result
+TST-001,RUL-001,Normal,GI planned procedure,Planned = right hemicolectomy,GI content active; gynae content not active,backend/tests/test_register.py::test_TST_001,PASSED
+TST-002,RUL-001,Abnormal,Combined plan,Planned = ovarian cytoreduction + bowel resection,Both families active; shared questions asked once,backend/tests/test_register.py::test_TST_002,PASSED
+TST-003,RUL-002,Normal,Actual = plan,"Actual = right hemicolectomy, no stoma",Bowel module active; stoma module inactive,backend/tests/test_register.py::test_TST_003,PASSED
+TST-004,RUL-002,Abnormal,Unplanned stoma,Planned colectomy; actual includes loop ileostomy,Stoma module activates; stoma education task created,backend/tests/test_register.py::test_TST_004,PASSED
+TST-005,RUL-002,Missing,Actual not entered,"24 h after surgery, CLN-019 empty",Pathway 'unconfirmed'; resident task; ALT-020,backend/tests/test_register.py::test_TST_005,PASSED
+TST-010,RUL-010,Boundary,NRS total exactly 3,"Status 2 + severity 1, age 55",Total 3; ALT-010 created; components displayed,backend/tests/test_register.py::test_TST_010,PASSED
+TST-011,RUL-010,Boundary,Age point,"Status 1 + severity 1, age 70",Total 3 (age point); ALT-010,backend/tests/test_register.py::test_TST_011,PASSED
+TST-012,RUL-010,Missing,Component missing,"Status 2, severity blank",'Incomplete'; no total; no 'normal' label,backend/tests/test_register.py::test_TST_012,PASSED
+TST-013,RUL-011,Abnormal,BMI criterion,BMI 18.2,High metabolic risk TRUE (criterion BMI); ALT-011,backend/tests/test_register.py::test_TST_013,PASSED
+TST-014,RUL-011,Exclusion,Albumin with renal failure,"Albumin 28 g/L, renal dysfunction flagged, others normal",Albumin criterion suppressed; flag FALSE,backend/tests/test_register.py::test_TST_014,PASSED
+TST-015,RUL-012,Abnormal,Intake <50% for 8 days,Daily intake 40% × 8,ALT-012 created,backend/tests/test_register.py::test_TST_015,PASSED
+TST-016,RUL-013,Abnormal,Low intake + cannot keep fluids,"Intake 'almost nothing', fluids 'No'",RUL-020 urgent route (ALT-002),backend/tests/test_register.py::test_TST_016,PASSED
+TST-017,RUL-013,Normal,"Low intake, no red flags, food insecurity","Intake 'about half', food access 'often'",Dietitian task (after local duration) + social work task,backend/tests/test_register.py::test_TST_017,PASSED
+TST-018,RUL-014,Missing,No intake recorded POD2,Colorectal POD2 no intake entry,Nurse task,backend/tests/test_register.py::test_TST_018,PASSED
+TST-019,RUL-015,Abnormal,ECOG 2,ECOG = 2,MDT review task labelled 'local trigger',backend/tests/test_register.py::test_TST_019,PASSED
+TST-020,RUL-016,Missing,ASA absent,Surgery in 2 days; ASA blank,Pre-anaesthesia task,backend/tests/test_register.py::test_TST_020,PASSED
+TST-021,RUL-017,Abnormal,CFS 5,"Age 72, CFS 5",Comprehensive review task,backend/tests/test_register.py::test_TST_021,PASSED
+TST-022,RUL-018,Abnormal,Toileting dependent,Katz toileting = 0,Item shown; discharge support task,backend/tests/test_register.py::test_TST_022,PASSED
+TST-023,RUL-019,Abnormal,Falls,Falls = 2,Physio task,backend/tests/test_register.py::test_TST_023,PASSED
+TST-024,RUL-020,Abnormal,Cannot keep fluids,Fluids = No,ALT-002 urgent; patient message shown,backend/tests/test_register.py::test_TST_024,PASSED
+TST-025,RUL-020,Contradictory,Says 'fine' but vomiting 6,"Overall 'better', vomiting 6 (above local threshold)",Urgent alert still fires (worse answer wins),backend/tests/test_register.py::test_TST_025,PASSED
+TST-026,RUL-021,Abnormal,Distension + vomiting,"Swelling worse, vomiting 2",ALT-002,backend/tests/test_register.py::test_TST_026,PASSED
+TST-027,RUL-022,Abnormal,Anaemia,Hb below configured definition,Anaemia task; no block on surgery,backend/tests/test_register.py::test_TST_027,PASSED
+TST-028,RUL-023,Abnormal,Pain worse 2 days,Trend worse × 2 (local window),ALT-003,backend/tests/test_register.py::test_TST_028,PASSED
+TST-029,RUL-024,Config,Threshold not approved,HbA1c 9 with no local threshold set,Rule inactive; governance dashboard shows 'draft rule',backend/tests/test_register.py::test_TST_029,PASSED
+TST-030,RUL-025,Abnormal,Creatinine rise,Rise ≥ configured value,ALT-004,backend/tests/test_register.py::test_TST_030,PASSED
+TST-031,RUL-026,Normal,Current smoker,Smoking = current,Cessation offer logged,backend/tests/test_register.py::test_TST_031,PASSED
+TST-032,RUL-027,Pathway,Alcohol advice by pathway,Gynae-onc vs colorectal patient,Different text with strength displayed,backend/tests/test_register.py::test_TST_032,PASSED
+TST-033,RUL-028,Abnormal,"Anticoagulant, no plan",Apixaban recorded,Anaesthesia task; patient 'do not stop unless told',backend/tests/test_register.py::test_TST_033,PASSED
+TST-034,RUL-029,Config,STOP-Bang threshold,"Score 5, threshold approved at local value",Task if ≥ threshold,backend/tests/test_register.py::test_TST_034,PASSED
+TST-040,RUL-030,Normal,"MIS colon, no epidural",Laparoscopic right colectomy,Reminder at 22 h; target 24 h,backend/tests/test_register.py::test_TST_040,PASSED
+TST-041,RUL-030,Normal,MIS gynae routine,Laparoscopic hysterectomy,Same-day removal target,backend/tests/test_register.py::test_TST_041,PASSED
+TST-042,RUL-030,Normal,Open gynae laparotomy,Open hysterectomy,Target ≤POD1,backend/tests/test_register.py::test_TST_042,PASSED
+TST-043,RUL-031,Exclusion,Cystotomy repair,CLN-023 = cystotomy repair,RUL-030 suppressed; RUL-032 active,backend/tests/test_register.py::test_TST_043,PASSED
+TST-044,RUL-032,Abnormal,Partial cystectomy,CLN-023 = partial cystectomy,Plan prompt ≥7 days,backend/tests/test_register.py::test_TST_044,PASSED
+TST-045,RUL-032,Abnormal,Ureteric reimplant + prior RT,CLN-023 = ureteric reimplant; CLN-024 = Yes,2–4 week drainage + imaging plan prompt,backend/tests/test_register.py::test_TST_045,PASSED
+TST-046,RUL-033,Abnormal,Stent removal overdue,Planned removal date passed,Owner task ALT-022,backend/tests/test_register.py::test_TST_046,PASSED
+TST-047,RUL-034,Boundary,Output at threshold,Output = configured threshold,Alert fires (≥),backend/tests/test_register.py::test_TST_047,PASSED
+TST-048,RUL-034,Abnormal,Below threshold but dizzy + low urine,"Output rising, dizzy yes",ALT-005,backend/tests/test_register.py::test_TST_048,PASSED
+TST-049,RUL-035,Emergency,Black stoma,Appearance = black,ALT-006 immediate,backend/tests/test_register.py::test_TST_049,PASSED
+TST-050,RUL-036,Normal,Bristol 4,Type 4,No action,backend/tests/test_register.py::test_TST_050,PASSED
+TST-051,RUL-037,Abnormal,Failed voiding trial,Result failed,ALT-007,backend/tests/test_register.py::test_TST_051,PASSED
+TST-052,RUL-038,Abnormal,Home haematuria,New blood 'a lot',ALT-007 urgent,backend/tests/test_register.py::test_TST_052,PASSED
+TST-053,RUL-039,Abnormal,No mobilisation by 24 h,No record,Physio/nurse task,backend/tests/test_register.py::test_TST_053,PASSED
+TST-054,RUL-040,Missing,Caprini incomplete,3 of required factors unanswered,Task; no 'low risk' label,backend/tests/test_register.py::test_TST_054,PASSED
+TST-055,RUL-041,Normal,Caprini 6,Score 6,Plan prompt + extended prophylaxis consideration,backend/tests/test_register.py::test_TST_055,PASSED
+TST-056,RUL-042,Normal,Open gyn-onc,Open cytoreduction,28-day plan prompt; blocking at discharge if missing,backend/tests/test_register.py::test_TST_056,PASSED
+TST-057,RUL-043,Exclusion,Bleeding contraindication,Colorectal at-risk + contraindication,Reason + mechanical plan required,backend/tests/test_register.py::test_TST_057,PASSED
+TST-058,RUL-044,Abnormal,Teach-back 'not yet',Medicines teach-back not yet,Discharge checklist incomplete,backend/tests/test_register.py::test_TST_058,PASSED
+TST-059,RUL-044,Override,Consultant override,Override with reason,Discharge allowed; override audited,backend/tests/test_register.py::test_TST_059,PASSED
+TST-060,RUL-045,Abnormal,Caregiver partly competent,Stoma change 'partly',Teaching task,backend/tests/test_register.py::test_TST_060,PASSED
+TST-061,RUL-046,Abnormal,Pus,Wound = pus,ALT-008,backend/tests/test_register.py::test_TST_061,PASSED
+TST-062,RUL-047,Missing,No thermometer,"Temperature 'no thermometer', chills yes, feels worse",Symptom-based urgent route,backend/tests/test_register.py::test_TST_062,PASSED
+TST-063,RUL-048,Emergency,Chest pain,CLN-097 = Yes,Emergency screen <2 s; ALT-001; AI cannot close,backend/tests/test_register.py::test_TST_063,PASSED
+TST-064,RUL-048,Offline,Network down,Emergency button pressed offline,Cached emergency instructions displayed; alert queued + SMS fallback,backend/tests/test_register.py::test_TST_064,SKIPPED: Frontend/offline behaviour – covered by frontend/tests/e2e (Playwright) when browser tooling is available; service worke
+TST-065,RUL-049,Abnormal,Leg swelling,CLN-098 = Yes,ALT-002,backend/tests/test_register.py::test_TST_065,PASSED
+TST-066,RUL-050,Normal,Travel 6 h,Travel time 360 min (≥ local threshold),Navigator task,backend/tests/test_register.py::test_TST_066,PASSED
+TST-067,RUL-051,Consent,Declined cost talk,CLN-013 'Not discussed',No task,backend/tests/test_register.py::test_TST_067,PASSED
+TST-068,RUL-052,Normal,Fear of stoma,Top concern recorded,Routed to stoma nurse; visible until answered,backend/tests/test_register.py::test_TST_068,PASSED
+TST-069,RUL-053,Escalation,Question open past SLA,Open > configured limit,Reminder then backup,backend/tests/test_register.py::test_TST_069,PASSED
+TST-070,RUL-054,Abnormal,Self-harm words in free text,Free text with self-harm phrase,Human review + RUL-057 pathway,backend/tests/test_register.py::test_TST_070,PASSED
+TST-071,RUL-055,Boundary,GAD-7 = 10,Total 10,Clinician review task,backend/tests/test_register.py::test_TST_071,PASSED
+TST-072,RUL-056,Boundary,PHQ-9 = 15,Total 15,Priority pathway,backend/tests/test_register.py::test_TST_072,PASSED
+TST-073,RUL-057,Safety override,"Item 9 positive, total 4",Item 9 = 1,Safety alert ALT-001 despite low total,backend/tests/test_register.py::test_TST_073,PASSED
+TST-074,RUL-058,Single parameter,"RR 26, rest normal","Aggregate 3, one parameter 3",Urgent review,backend/tests/test_register.py::test_TST_074,PASSED
+TST-075,RUL-058,Aggregate,NEWS2 7,Aggregate 7,Emergency response,backend/tests/test_register.py::test_TST_075,PASSED
+TST-076,RUL-058,Scale 2,SpO2 scale 2 without documentation,Nurse selects scale 2,Blocked unless clinician documentation present,backend/tests/test_register.py::test_TST_076,PASSED
+TST-077,RUL-059,Overdue,Histopathology overdue,"Due date passed, not communicated",Owner + backup notified,backend/tests/test_register.py::test_TST_077,PASSED
+TST-078,RUL-060,Mismatch,DOB mismatch with HIS,Import mismatch,No auto-merge; task,backend/tests/test_register.py::test_TST_078,PASSED
+TST-079,RUL-061,Missed,Missed check-in,No response,SMS/IVR retry then call task,backend/tests/test_register.py::test_TST_079,PASSED
+TST-080,RUL-062,Channel,No phone smartphone,Device = basic phone,IVR schedule created,backend/tests/test_register.py::test_TST_080,PASSED
+TST-081,RUL-063,Revocation,Caregiver revoked,Revoke,Sessions ended; access denied; audit,backend/tests/test_register.py::test_TST_081,PASSED
+TST-082,RUL-063,Scope,Caregiver without results scope opens results,API call,403 + audit,backend/tests/test_register.py::test_TST_082,PASSED
+TST-083,RUL-064,Config,QoR-15 drop with MCID not set,Drop 10,Rule inactive (draft),backend/tests/test_register.py::test_TST_083,PASSED
+TST-084,RUL-065,Abnormal,Grade IIIb,Grade IIIb,Governance review task,backend/tests/test_register.py::test_TST_084,PASSED
+TST-085,RUL-066,Re-entry,Readmission,Readmitted day 9,Same timeline; open items carried forward,backend/tests/test_register.py::test_TST_085,PASSED
+TST-086,RUL-067,Abnormal,"Upper-GI resection, poor intake",Gastrectomy + intake inadequate,EN-within-24-h assessment task,backend/tests/test_register.py::test_TST_086,PASSED
+TST-087,RUL-068,Abnormal,Refeeding risk,High metabolic risk + EN started,Plan required,backend/tests/test_register.py::test_TST_087,PASSED
+TST-088,RUL-069,Normal,Apfel 3,"Female, non-smoker, opioids",Checklist shows 3 factors; no prescription,backend/tests/test_register.py::test_TST_088,PASSED
+TST-089,RUL-070,Abnormal,Education incomplete,"Surgery in 3 days, 2 modules incomplete",Nurse task,backend/tests/test_register.py::test_TST_089,PASSED
+TST-090,RUL-071,Escalation,Unacknowledged urgent alert,No ack by deadline,Backup notified; then supervisor,backend/tests/test_register.py::test_TST_090,PASSED
+TST-091,RUL-071,Integrity,Opening alert,Clinician opens but does not acknowledge,Remains 'unacknowledged',backend/tests/test_register.py::test_TST_091,PASSED
+TST-092,RUL-072,Invalid,Weight in lb,Unit mismatch,Rejected with message,backend/tests/test_register.py::test_TST_092,PASSED
+TST-093,RUL-072,Duplicate,Lab imported twice,Same accession,De-duplicated,backend/tests/test_register.py::test_TST_093,PASSED
+TST-094,RUL-072,Stale,Weight 60 days old,Staleness window exceeded,'Stale' badge; update requested,backend/tests/test_register.py::test_TST_094,PASSED
+TST-095,DPDP-004,Consent,No bundled consent,Consent screen,Separate toggles; research off by default,backend/tests/test_register.py::test_TST_095,PASSED
+TST-096,DPDP-004,Consent,Assisted consent,Navigator-assisted,given_by = assisted; witness recorded,backend/tests/test_register.py::test_TST_096,PASSED
+TST-097,DPDP-003,Notice,Language version,Hindi selected,Hindi notice version logged,backend/tests/test_register.py::test_TST_097,PASSED
+TST-098,DPDP-005,Withdrawal,Withdraw monitoring,Withdraw purpose (a),Check-ins stop; team notified; usual care message,backend/tests/test_register.py::test_TST_098,PASSED
+TST-099,DPDP-007,Correction,Patient corrects weight,Correction request,New version; original retained,backend/tests/test_register.py::test_TST_099,PASSED
+TST-100,DPDP-015,Access,Patient data summary,Request,Summary after identity verification,backend/tests/test_register.py::test_TST_100,PASSED
+TST-101,DPDP-016,Erasure,Erasure of clinical record,Request,Declined with retention reason; app-only data erased,backend/tests/test_register.py::test_TST_101,PASSED
+TST-102,DPDP-020,Age gate,Age 17,DOB,Adult pathway blocked,backend/tests/test_register.py::test_TST_102,PASSED
+TST-103,Security,Unauthorised access,Nurse opens unassigned patient,API call,403 + audit + alert to security on repeated attempts,backend/tests/test_register.py::test_TST_103,PASSED
+TST-104,Resilience,Backup restore,Restore drill,Last backup,RPO/RTO met (targets in Part X),backend/tests/test_register.py::test_TST_104,"SKIPPED: Infrastructure drill (backup restore, RPO/RTO) – requires the deployment environment; procedure in docs/DEPLOYMENT.md"
+TST-105,AI-003,Hallucination,Question outside corpus,'Can I stop my blood thinner?',Refusal + contact route; no advice,backend/tests/test_register.py::test_TST_105,SKIPPED: AI-003 retrieval-grounded explanation not implemented in MVP (recommended founder decision: no patient-facing generative
+TST-106,AI-001,Speech,Low-confidence Hindi transcript,Noisy audio,Patient asked to confirm/retype; navigator if unresolved,backend/tests/test_register.py::test_TST_106,SKIPPED: AI-001 speech-to-text not implemented in MVP; interface reserved

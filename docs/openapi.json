@@ -1,0 +1,4845 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "PRAANA API",
+  "description": "PRAANA perioperative cancer-care platform. Identifiers follow Blueprint v4.0 (CLN, RUL, SCR, ALT, PTH, EDU, DPDP, TST). Rules ship as DRAFT; LOCAL-PROTOCOL-REQUIRED values must be approved before activation. Synthetic data only in development.",
+  "version": "0.1.0"
+ },
+ "paths": {
+  "/api/v1/auth/otp/request": {
+   "post": {
+    "tags": [
+     "Authentication"
+    ],
+    "summary": "Request a one-time passcode (patient or caregiver)",
+    "operationId": "otp_request_api_v1_auth_otp_request_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/otp/verify": {
+   "post": {
+    "tags": [
+     "Authentication"
+    ],
+    "summary": "Verify passcode and start a session",
+    "operationId": "otp_verify_api_v1_auth_otp_verify_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OtpVerify"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/staff/login": {
+   "post": {
+    "tags": [
+     "Authentication"
+    ],
+    "summary": "Staff login with password and MFA (TOTP)",
+    "operationId": "staff_login_api_v1_auth_staff_login_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffLogin"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/auth/dev/totp/{username}": {
+   "get": {
+    "tags": [
+     "Authentication"
+    ],
+    "summary": "DEVELOPMENT ONLY: current TOTP for a synthetic staff account",
+    "operationId": "dev_totp_api_v1_auth_dev_totp__username__get",
+    "parameters": [
+     {
+      "name": "username",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Username"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/persons": {
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Register a patient (navigator) \u2013 MRN/DOB match check (RUL-060)",
+    "operationId": "register_api_v1_persons_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PersonIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Current user's profile and episodes",
+    "operationId": "me_api_v1_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/preferences": {
+   "patch": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Update language and channel preferences (RUL-062)",
+    "operationId": "prefs_api_v1_me_preferences_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Prefs"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/notice/{language}": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Current privacy notice (layered)",
+    "operationId": "notice_api_v1_notice__language__get",
+    "parameters": [
+     {
+      "name": "language",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Language"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/consents": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "My current consents",
+    "operationId": "my_consents_api_v1_consents_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Record purpose-specific consent decisions (no bundling; DPDP-004)",
+    "operationId": "give_consent_api_v1_consents_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ConsentIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/consents/{purpose}/withdraw": {
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Withdraw consent as easily as it was given (DPDP-005)",
+    "operationId": "withdraw_api_v1_consents__purpose__withdraw_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "purpose",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Purpose"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/caregivers": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Who can help me",
+    "operationId": "list_caregivers_api_v1_caregivers_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Invite a caregiver with explicit scopes (results off by default)",
+    "operationId": "invite_api_v1_caregivers_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CaregiverIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/caregivers/{link_id}": {
+   "patch": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Change caregiver scopes",
+    "operationId": "change_scopes_api_v1_caregivers__link_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "link_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Link Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ScopeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/caregivers/{link_id}/revoke": {
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Revoke caregiver access \u2013 sessions end immediately (TST-081)",
+    "operationId": "revoke_api_v1_caregivers__link_id__revoke_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "link_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Link Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rights-requests": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "My requests / DPO queue",
+    "operationId": "rights_list_api_v1_rights_requests_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Access / correction / erasure / grievance / nomination (DPDP-014\u2013017)",
+    "operationId": "rights_api_v1_rights_requests_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RightsIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/me/data-summary": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Access right: summary of my data and who has seen it (DPDP-015)",
+    "operationId": "data_summary_api_v1_me_data_summary_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/public/emergency": {
+   "get": {
+    "tags": [
+     "People, consent and privacy"
+    ],
+    "summary": "Emergency card \u2013 no login (cached offline by the app)",
+    "operationId": "emergency_api_v1_public_emergency_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Episodes visible to me (staff: assigned; patient/caregiver: own)",
+    "operationId": "list_episodes_api_v1_episodes_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Create an episode and assign the care team",
+    "operationId": "create_episode_api_v1_episodes_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EpisodeIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/episodes/catalogue/procedures": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Procedure catalogue codes",
+    "operationId": "catalogue_api_v1_episodes_catalogue_procedures_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Longitudinal timeline (one continuous patient story)",
+    "operationId": "timeline_api_v1_episodes__episode_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "patch": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Update episode status/dates",
+    "operationId": "patch_episode_api_v1_episodes__episode_id__patch",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EpisodePatch"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/readmission": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Readmission re-enters the same timeline (RUL-066)",
+    "operationId": "readmit_api_v1_episodes__episode_id__readmission_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "reason",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Reason"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/procedures": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Record planned (RUL-001) or actual (RUL-002) procedure",
+    "operationId": "add_procedure_api_v1_episodes__episode_id__procedures_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ProcedureIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/observations": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Record a clinical value (validated against the data dictionary)",
+    "operationId": "add_obs_api_v1_episodes__episode_id__observations_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ObsIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Observation history",
+    "operationId": "list_obs_api_v1_episodes__episode_id__observations_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "param_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Param Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/observations/{obs_id}/correct": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Versioned correction (original kept)",
+    "operationId": "correct_obs_api_v1_episodes__episode_id__observations__obs_id__correct_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "obs_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Obs Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CorrectIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/instruments/{scr_id}": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Submit instrument items; server scores (patients never calculate)",
+    "operationId": "add_instrument_api_v1_episodes__episode_id__instruments__scr_id__post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "scr_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Scr Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/InstrIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/instruments": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Instrument history (staff)",
+    "operationId": "list_instruments_api_v1_episodes__episode_id__instruments_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/checkin": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Today's adaptive check-in items (60\u201390 s)",
+    "operationId": "checkin_items_api_v1_episodes__episode_id__checkin_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Submit check-in; rules evaluated immediately",
+    "operationId": "checkin_submit_api_v1_episodes__episode_id__checkin_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CheckinIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/questions": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Ask a question or record a concern (stays visible until answered)",
+    "operationId": "ask_api_v1_episodes__episode_id__questions_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/QuestionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Questions and concerns with status",
+    "operationId": "questions_api_v1_episodes__episode_id__questions_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/questions/{qid}/route": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Navigator confirms category and assigns (RUL-052)",
+    "operationId": "route_api_v1_episodes__episode_id__questions__qid__route_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/RouteIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/questions/{qid}/answer": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Answer or defer with reason",
+    "operationId": "answer_api_v1_episodes__episode_id__questions__qid__answer_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "qid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Qid"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AnswerIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/education": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Education items for this episode with progress",
+    "operationId": "education_api_v1_episodes__episode_id__education_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "lang",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "en",
+       "title": "Lang"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/education/{edu_id}/complete": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Mark lesson completed",
+    "operationId": "edu_complete_api_v1_episodes__episode_id__education__edu_id__complete_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "edu_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Edu Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/education/{edu_id}/teach-back": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Record teach-back result (CLN-105)",
+    "operationId": "teach_back_api_v1_episodes__episode_id__education__edu_id__teach_back_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "edu_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Edu Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/TeachBackIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/competencies": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Show-me competency (CLN-106)",
+    "operationId": "competency_api_v1_episodes__episode_id__competencies_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CompetencyIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/medications": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Add medicine to pre-admission or discharge list (display only \u2013 no prescribing)",
+    "operationId": "add_med_api_v1_episodes__episode_id__medications_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/MedIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Medicine lists",
+    "operationId": "meds_api_v1_episodes__episode_id__medications_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/devices": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Record a device with removal date and owner",
+    "operationId": "add_device_api_v1_episodes__episode_id__devices_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DeviceIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Devices",
+    "operationId": "devices_api_v1_episodes__episode_id__devices_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/pending-results": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Pending investigation with named owner (CLN-108)",
+    "operationId": "add_pending_api_v1_episodes__episode_id__pending_results_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PendingIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/pending-results/{rid}/communicated": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Mark result communicated to patient",
+    "operationId": "communicated_api_v1_episodes__episode_id__pending_results__rid__communicated_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "rid",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rid"
+      }
+     },
+     {
+      "name": "summary",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Summary"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/next-steps": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Pending results and appointments (patient view respects 'results' scope)",
+    "operationId": "next_steps_api_v1_episodes__episode_id__next_steps_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/results": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Communicated results (caregivers need the 'results' scope \u2013 TST-082)",
+    "operationId": "results_api_v1_episodes__episode_id__results_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/follow-ups": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Book follow-up (CLN-109)",
+    "operationId": "follow_api_v1_episodes__episode_id__follow_ups_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/FollowIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/outcomes": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Record outcome; Clavien\u2013Dindo graded by clinician (never auto-graded)",
+    "operationId": "outcome_api_v1_episodes__episode_id__outcomes_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OutcomeIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Outcomes",
+    "operationId": "outcomes_api_v1_episodes__episode_id__outcomes_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/discharge": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Discharge readiness checklist (RUL-044/045)",
+    "operationId": "discharge_api_v1_episodes__episode_id__discharge_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/discharge/override": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Consultant override with reason (audited, reviewed monthly)",
+    "operationId": "override_api_v1_episodes__episode_id__discharge_override_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OverrideIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/tasks": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Open tasks for this episode",
+    "operationId": "tasks_api_v1_episodes__episode_id__tasks_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/tasks/{task_id}/complete": {
+   "post": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Complete a task with outcome",
+    "operationId": "complete_task_api_v1_episodes__episode_id__tasks__task_id__complete_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     },
+     {
+      "name": "task_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Task Id"
+      }
+     },
+     {
+      "name": "outcome",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Outcome"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/episodes/{episode_id}/patient-view": {
+   "get": {
+    "tags": [
+     "Episodes and clinical data"
+    ],
+    "summary": "Patient home: today, next step, plan, open questions, alerts status",
+    "operationId": "patient_home_api_v1_episodes__episode_id__patient_view_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "episode_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Episode Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Alert inbox \u2013 assigned episodes, ordered by tier then due time",
+    "operationId": "inbox_api_v1_alerts_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "state",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "open",
+       "title": "State"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/{alert_id}": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Alert detail with trigger data, rule, history (viewing \u2260 acknowledging)",
+    "operationId": "detail_api_v1_alerts__alert_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/{alert_id}/acknowledge": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Acknowledge (named person)",
+    "operationId": "ack_api_v1_alerts__alert_id__acknowledge_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/{alert_id}/action": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Record action taken / unable to contact",
+    "operationId": "action_api_v1_alerts__alert_id__action_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ActionIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts/{alert_id}/close": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Human closure with documented outcome (AI cannot close)",
+    "operationId": "close_api_v1_alerts__alert_id__close_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "alert_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Alert Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/CloseIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/alerts-meta/closure-states": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Closure States",
+    "operationId": "closure_states_api_v1_alerts_meta_closure_states_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/system/escalations/run": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Run escalation ladder now (also runs on a background timer)",
+    "operationId": "run_esc_api_v1_system_escalations_run_post",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/tasks": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "My open tasks (role-based, assigned episodes)",
+    "operationId": "my_tasks_api_v1_tasks_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/rules": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Rule library summary (status, active version, missing local values)",
+    "operationId": "rules_api_v1_rules_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/rules/{rule_id}": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "All versions of a rule with Blueprint card",
+    "operationId": "rule_api_v1_rules__rule_id__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/parameters": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Propose local values (creates/updates DRAFT version)",
+    "operationId": "set_params_api_v1_rules__rule_id__parameters_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ParamIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/versions/{version}/review": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "DRAFT \u2192 REVIEWED",
+    "operationId": "rev_api_v1_rules__rule_id__versions__version__review_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/versions/{version}/approve": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "REVIEWED \u2192 APPROVED (governance lead; local values required)",
+    "operationId": "appr_api_v1_rules__rule_id__versions__version__approve_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/ApproveIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/versions/{version}/activate": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "APPROVED \u2192 ACTIVE",
+    "operationId": "act_api_v1_rules__rule_id__versions__version__activate_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/versions/{version}/retire": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "\u2192 RETIRED",
+    "operationId": "ret_api_v1_rules__rule_id__versions__version__retire_post",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     },
+     {
+      "name": "version",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "integer",
+       "title": "Version"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/rules/{rule_id}/evaluations": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Evaluation log",
+    "operationId": "evals_api_v1_rules__rule_id__evaluations_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "rule_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Rule Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/governance/metrics": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Service safety metrics (aggregate)",
+    "operationId": "metrics_api_v1_governance_metrics_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/governance/audit/verify": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Verify the audit hash chain",
+    "operationId": "audit_verify_api_v1_governance_audit_verify_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/governance/audit": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Audit trail (governance / security / DPO)",
+    "operationId": "audit_list_api_v1_governance_audit_get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "person_id",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "null"
+        }
+       ],
+       "title": "Person Id"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "default": 200,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/registers/{name}": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Read-only Blueprint registers (traceability)",
+    "operationId": "registers_api_v1_registers__name__get",
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "name",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Name"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/admin/staff": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Staff list",
+    "operationId": "staff_api_v1_admin_staff_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Create staff account (returns MFA enrolment secret once)",
+    "operationId": "create_staff_api_v1_admin_staff_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/StaffIn"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/admin/notifications": {
+   "get": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "Notification outbox (delivery status)",
+    "operationId": "outbox_api_v1_admin_notifications_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "HTTPBearer": []
+     }
+    ]
+   }
+  },
+  "/api/v1/channels/ivr/checkin": {
+   "post": {
+    "tags": [
+     "Alerts, rules and governance"
+    ],
+    "summary": "IVR/SMS provider webhook \u2013 keypad answers \u2192 same check-in pipeline (requires shared secret)",
+    "operationId": "ivr_api_v1_channels_ivr_checkin_post",
+    "parameters": [
+     {
+      "name": "x-praana-channel-secret",
+      "in": "header",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "",
+       "title": "X-Praana-Channel-Secret"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/IvrIn"
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/health": {
+   "get": {
+    "tags": [
+     "System"
+    ],
+    "summary": "Health",
+    "operationId": "health_api_v1_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "ActionIn": {
+    "properties": {
+     "action": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Action"
+     },
+     "unable_to_contact": {
+      "type": "boolean",
+      "title": "Unable To Contact",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "action"
+    ],
+    "title": "ActionIn"
+   },
+   "AnswerIn": {
+    "properties": {
+     "answer": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Answer"
+     },
+     "defer_reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Defer Reason"
+     }
+    },
+    "type": "object",
+    "title": "AnswerIn"
+   },
+   "ApproveIn": {
+    "properties": {
+     "protocol_id": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Protocol Id"
+     },
+     "effective_date": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Effective Date"
+     }
+    },
+    "type": "object",
+    "required": [
+     "protocol_id",
+     "effective_date"
+    ],
+    "title": "ApproveIn"
+   },
+   "CaregiverIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "relationship": {
+      "type": "string",
+      "title": "Relationship"
+     },
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9]{10,15}$",
+      "title": "Phone"
+     },
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "relationship",
+     "phone",
+     "scopes"
+    ],
+    "title": "CaregiverIn"
+   },
+   "CheckinIn": {
+    "properties": {
+     "answers": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Answers"
+     },
+     "channel": {
+      "type": "string",
+      "pattern": "^(app|sms|ivr|phone)$",
+      "title": "Channel",
+      "default": "app"
+     },
+     "client_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Client Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "answers"
+    ],
+    "title": "CheckinIn"
+   },
+   "CloseIn": {
+    "properties": {
+     "closure_state": {
+      "type": "string",
+      "title": "Closure State"
+     },
+     "outcome": {
+      "type": "string",
+      "title": "Outcome"
+     },
+     "patient_informed": {
+      "type": "boolean",
+      "title": "Patient Informed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "closure_state",
+     "outcome",
+     "patient_informed"
+    ],
+    "title": "CloseIn"
+   },
+   "CompetencyIn": {
+    "properties": {
+     "task": {
+      "type": "string",
+      "title": "Task"
+     },
+     "performer": {
+      "type": "string",
+      "pattern": "^(patient|caregiver)$",
+      "title": "Performer"
+     },
+     "result": {
+      "type": "string",
+      "pattern": "^(yes|partly|no)$",
+      "title": "Result"
+     }
+    },
+    "type": "object",
+    "required": [
+     "task",
+     "performer",
+     "result"
+    ],
+    "title": "CompetencyIn"
+   },
+   "ConsentIn": {
+    "properties": {
+     "person_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Person Id"
+     },
+     "decisions": {
+      "additionalProperties": {
+       "type": "boolean"
+      },
+      "type": "object",
+      "title": "Decisions"
+     },
+     "notice_version": {
+      "type": "string",
+      "title": "Notice Version"
+     },
+     "language": {
+      "type": "string",
+      "title": "Language",
+      "default": "en"
+     },
+     "given_by": {
+      "type": "string",
+      "pattern": "^(self|assisted|guardian)$",
+      "title": "Given By",
+      "default": "self"
+     },
+     "witness": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Witness"
+     }
+    },
+    "type": "object",
+    "required": [
+     "decisions",
+     "notice_version"
+    ],
+    "title": "ConsentIn"
+   },
+   "CorrectIn": {
+    "properties": {
+     "value": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Value"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "value",
+     "reason"
+    ],
+    "title": "CorrectIn"
+   },
+   "DeviceIn": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "title": "Type"
+     },
+     "side": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Side"
+     },
+     "planned_removal": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Planned Removal"
+     },
+     "owner_role": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Owner Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type"
+    ],
+    "title": "DeviceIn"
+   },
+   "EpisodeIn": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "title": "Person Id"
+     },
+     "diagnosis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diagnosis"
+     },
+     "surgery_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Surgery Date"
+     },
+     "care_team": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Care Team",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id"
+    ],
+    "title": "EpisodeIn"
+   },
+   "EpisodePatch": {
+    "properties": {
+     "status": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(preop|admitted|postop|home|closed)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Status"
+     },
+     "surgery_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Surgery Date"
+     },
+     "discharge_date": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Discharge Date"
+     },
+     "diagnosis": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Diagnosis"
+     },
+     "stage": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stage"
+     }
+    },
+    "type": "object",
+    "title": "EpisodePatch"
+   },
+   "FollowIn": {
+    "properties": {
+     "when": {
+      "type": "string",
+      "format": "date-time",
+      "title": "When"
+     },
+     "place": {
+      "type": "string",
+      "title": "Place"
+     },
+     "purpose": {
+      "type": "string",
+      "title": "Purpose"
+     }
+    },
+    "type": "object",
+    "required": [
+     "when",
+     "place",
+     "purpose"
+    ],
+    "title": "FollowIn"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "InstrIn": {
+    "properties": {
+     "items": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Items"
+     }
+    },
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "InstrIn"
+   },
+   "IvrIn": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "title": "Phone"
+     },
+     "episode_id": {
+      "type": "string",
+      "title": "Episode Id"
+     },
+     "digits": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Digits"
+     },
+     "call_id": {
+      "type": "string",
+      "title": "Call Id"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone",
+     "episode_id",
+     "digits",
+     "call_id"
+    ],
+    "title": "IvrIn"
+   },
+   "MedIn": {
+    "properties": {
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "dose_text": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Dose Text"
+     },
+     "purpose_plain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Purpose Plain"
+     },
+     "list_type": {
+      "type": "string",
+      "pattern": "^(pre_admission|discharge)$",
+      "title": "List Type"
+     },
+     "change": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(started|stopped|changed|unchanged)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Change"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "is_anticoagulant": {
+      "type": "boolean",
+      "title": "Is Anticoagulant",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "name",
+     "list_type"
+    ],
+    "title": "MedIn"
+   },
+   "ObsIn": {
+    "properties": {
+     "param_id": {
+      "type": "string",
+      "pattern": "^CLN-\\d{3}$",
+      "title": "Param Id"
+     },
+     "value": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Value"
+     },
+     "unit": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Unit"
+     },
+     "collected_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Collected At"
+     },
+     "idempotency_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Idempotency Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "param_id",
+     "value"
+    ],
+    "title": "ObsIn"
+   },
+   "OtpRequest": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9]{10,15}$",
+      "title": "Phone"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone"
+    ],
+    "title": "OtpRequest"
+   },
+   "OtpVerify": {
+    "properties": {
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9]{10,15}$",
+      "title": "Phone"
+     },
+     "code": {
+      "type": "string",
+      "pattern": "^[0-9]{6}$",
+      "title": "Code"
+     },
+     "as_caregiver_for": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "As Caregiver For"
+     }
+    },
+    "type": "object",
+    "required": [
+     "phone",
+     "code"
+    ],
+    "title": "OtpVerify"
+   },
+   "OutcomeIn": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "pattern": "^(complication|unplanned_visit|death|day30_closure|day90_closure)$",
+      "title": "Type"
+     },
+     "description": {
+      "type": "string",
+      "title": "Description"
+     },
+     "clavien_dindo": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(I|II|IIIa|IIIb|IVa|IVb|V)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clavien Dindo"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "description"
+    ],
+    "title": "OutcomeIn"
+   },
+   "OverrideIn": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "reason": {
+      "type": "string",
+      "minLength": 10,
+      "title": "Reason"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "reason"
+    ],
+    "title": "OverrideIn"
+   },
+   "ParamIn": {
+    "properties": {
+     "values": {
+      "additionalProperties": true,
+      "type": "object",
+      "title": "Values"
+     },
+     "note": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Note"
+     }
+    },
+    "type": "object",
+    "required": [
+     "values",
+     "note"
+    ],
+    "title": "ParamIn"
+   },
+   "PendingIn": {
+    "properties": {
+     "item": {
+      "type": "string",
+      "title": "Item"
+     },
+     "owner_role": {
+      "type": "string",
+      "title": "Owner Role"
+     },
+     "due_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Due At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "item",
+     "owner_role",
+     "due_at"
+    ],
+    "title": "PendingIn"
+   },
+   "PersonIn": {
+    "properties": {
+     "full_name": {
+      "type": "string",
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Full Name"
+     },
+     "mrn": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Mrn"
+     },
+     "dob": {
+      "type": "string",
+      "format": "date",
+      "title": "Dob"
+     },
+     "sex": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(female|male|other|not_stated)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sex"
+     },
+     "phone": {
+      "type": "string",
+      "pattern": "^\\+?[0-9]{10,15}$",
+      "title": "Phone"
+     },
+     "language": {
+      "type": "string",
+      "pattern": "^(en|hi)$",
+      "title": "Language",
+      "default": "en"
+     }
+    },
+    "type": "object",
+    "required": [
+     "full_name",
+     "dob",
+     "phone"
+    ],
+    "title": "PersonIn"
+   },
+   "Prefs": {
+    "properties": {
+     "language": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(en|hi)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Language"
+     },
+     "channels": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Channels"
+     },
+     "device_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(own_smartphone|shared_smartphone|basic_phone|no_phone)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Device Access"
+     },
+     "reading_support": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(none|prefers_audio|needs_reader)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reading Support"
+     }
+    },
+    "type": "object",
+    "title": "Prefs"
+   },
+   "ProcedureIn": {
+    "properties": {
+     "kind": {
+      "type": "string",
+      "pattern": "^(planned|actual)$",
+      "title": "Kind"
+     },
+     "codes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Codes"
+     },
+     "approach": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(open|laparoscopic|robotic|converted)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Approach"
+     },
+     "bowel_resection": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Bowel Resection"
+     },
+     "stoma": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(none|loop_ileostomy|end_ileostomy|loop_colostomy|end_colostomy|urostomy)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Stoma"
+     },
+     "urinary": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(none|cystotomy_repair|partial_cystectomy|ureteric_repair|ureteric_reimplant|stent|other)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Urinary"
+     },
+     "prior_pelvic_rt": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(yes|no|unknown)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Prior Pelvic Rt"
+     },
+     "feeding_access": {
+      "anyOf": [
+       {
+        "type": "string",
+        "pattern": "^(oral|NG|NJ|jejunostomy|PEG|parenteral)$"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Feeding Access"
+     },
+     "epidural": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Epidural"
+     },
+     "end_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End Time"
+     }
+    },
+    "type": "object",
+    "required": [
+     "kind",
+     "codes"
+    ],
+    "title": "ProcedureIn"
+   },
+   "QuestionIn": {
+    "properties": {
+     "text": {
+      "type": "string",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Text"
+     },
+     "kind": {
+      "type": "string",
+      "pattern": "^(question|top_concern)$",
+      "title": "Kind",
+      "default": "question"
+     },
+     "urgent": {
+      "type": "boolean",
+      "title": "Urgent",
+      "default": false
+     }
+    },
+    "type": "object",
+    "required": [
+     "text"
+    ],
+    "title": "QuestionIn"
+   },
+   "RightsIn": {
+    "properties": {
+     "type": {
+      "type": "string",
+      "pattern": "^(access|correction|erasure|grievance|nomination)$",
+      "title": "Type"
+     },
+     "detail": {
+      "type": "string",
+      "maxLength": 4000,
+      "minLength": 3,
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "type",
+     "detail"
+    ],
+    "title": "RightsIn"
+   },
+   "RouteIn": {
+    "properties": {
+     "category": {
+      "type": "string",
+      "title": "Category"
+     },
+     "assigned_role": {
+      "type": "string",
+      "title": "Assigned Role"
+     }
+    },
+    "type": "object",
+    "required": [
+     "category",
+     "assigned_role"
+    ],
+    "title": "RouteIn"
+   },
+   "ScopeIn": {
+    "properties": {
+     "scopes": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Scopes"
+     }
+    },
+    "type": "object",
+    "required": [
+     "scopes"
+    ],
+    "title": "ScopeIn"
+   },
+   "StaffIn": {
+    "properties": {
+     "username": {
+      "type": "string",
+      "minLength": 3,
+      "title": "Username"
+     },
+     "display_name": {
+      "type": "string",
+      "title": "Display Name"
+     },
+     "role": {
+      "type": "string",
+      "title": "Role"
+     },
+     "password": {
+      "type": "string",
+      "minLength": 12,
+      "title": "Password"
+     }
+    },
+    "type": "object",
+    "required": [
+     "username",
+     "display_name",
+     "role",
+     "password"
+    ],
+    "title": "StaffIn"
+   },
+   "StaffLogin": {
+    "properties": {
+     "username": {
+      "type": "string",
+      "title": "Username"
+     },
+     "password": {
+      "type": "string",
+      "title": "Password"
+     },
+     "totp": {
+      "type": "string",
+      "pattern": "^[0-9]{6}$",
+      "title": "Totp"
+     }
+    },
+    "type": "object",
+    "required": [
+     "username",
+     "password",
+     "totp"
+    ],
+    "title": "StaffLogin"
+   },
+   "TeachBackIn": {
+    "properties": {
+     "result": {
+      "type": "string",
+      "pattern": "^(clear|partly|not_yet)$",
+      "title": "Result"
+     }
+    },
+    "type": "object",
+    "required": [
+     "result"
+    ],
+    "title": "TeachBackIn"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   }
+  },
+  "securitySchemes": {
+   "HTTPBearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  }
+ }
+}
