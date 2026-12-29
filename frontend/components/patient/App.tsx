@@ -22,6 +22,7 @@ export default function PatientApp() {
   const [sos, setSos] = useState(false);
   const [online, setOnline] = useState(true);
   const [consents, setConsents] = useState<any>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const L = t(lang);
 
   useEffect(() => { setTok(getToken("patient")); }, []);
@@ -35,13 +36,20 @@ export default function PatientApp() {
 
   const load = useCallback(async () => {
     if (!token) return;
+    setLoadError(null);
     try {
       const m = await call("/me", { token });
       setMe(m);
       if (m.person?.language) setLang(m.person.language);
       if (m.role === "patient" && m.registered) setConsents((await call("/consents", { token })).consents);
       else setConsents({ care_monitoring: { status: "given" } });
-    } catch (e) { if (e instanceof ApiError && e.status === 401) { setToken("patient", null); setTok(null); } }
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        setToken("patient", null); setTok(null); setMe(null);
+      } else {
+        setLoadError(e instanceof Error ? e.message : "Unable to load your PRAANA account. Please try again.");
+      }
+    }
   }, [token]);
   useEffect(() => { load(); }, [load]);
 
@@ -50,6 +58,7 @@ export default function PatientApp() {
 
   let body: React.ReactElement;
   if (!token) body = <Login L={L} onToken={(tk) => { setToken("patient", tk); setTok(tk); }} />;
+  else if (!me && loadError) body = <div className="card"><h3>Unable to connect to PRAANA</h3><p className="note">{loadError}</p><button className="primary" onClick={load}>Retry</button><button className="secondary" onClick={signOut}>Sign in again</button></div>;
   else if (!me) body = <p className="pt-sub">Loading…</p>;
   else if (!me.registered) body = <div className="card"><h3>We could not find your registration</h3><p className="note">Please visit the clinic navigator desk. They will register you with this phone number.</p></div>;
   else if (me.role === "patient" && consents && consents.care_monitoring?.status !== "given") body = <Consent token={token} lang={lang} onDone={load} />;
