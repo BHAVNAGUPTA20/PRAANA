@@ -20,7 +20,6 @@ jobs:
         working-directory: backend
     env:
       PRAANA_DATABASE_URL: ${{ secrets.PRAANA_DATABASE_URL }}
-      PRAANA_ENV: production
 
     steps:
       - name: Check out repository
