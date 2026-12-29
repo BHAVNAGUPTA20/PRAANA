@@ -2,6 +2,7 @@ import os
 
 os.environ["PRAANA_ENV"] = "test"
 os.environ["PRAANA_DATABASE_URL"] = os.environ.get("PRAANA_TEST_DATABASE_URL", "postgresql+psycopg://praana:praana_dev@localhost:5432/praana_test")
+os.environ["PRAANA_OTP_MAX_REQUESTS"] = "1000"  # helpers sign in repeatedly; the limit has its own test
 os.environ["PRAANA_JWT_SECRET"] = "test-secret-not-for-production"
 
 from datetime import datetime, timedelta, timezone  # noqa: E402

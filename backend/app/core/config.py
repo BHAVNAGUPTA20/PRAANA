@@ -1,5 +1,7 @@
 """Environment-based configuration. No secrets are hard-coded: values come from environment
 variables or a local .env file (see infra/.env.example)."""
+import hashlib
+import hmac
 from functools import lru_cache
 from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,6 +18,9 @@ class Settings(BaseSettings):
     staff_token_minutes: int = 15  # idle timeout per Blueprint §X.5 (local policy may change)
     otp_ttl_seconds: int = 300
     otp_max_attempts: int = 5
+    otp_max_requests: int = 5  # codes one phone may request within one OTP lifetime
+    staff_login_max_failures: int = 10  # failed sign-ins per account in 15 minutes before a pause
+    channel_secret: str = ""  # shared secret for the IVR/SMS webhook; if empty one is derived from (never equal to) the JWT secret
     sms_provider: str = "console"  # console | <vendor adapter name>
     ivr_provider: str = "console"
     cors_origins: str = "http://localhost:3000"
@@ -40,6 +45,11 @@ class Settings(BaseSettings):
     @property
     def is_dev(self) -> bool:
         return self.env in ("development", "test")
+
+    @property
+    def ivr_channel_secret(self) -> str:
+        """The telephony vendor must never be able to work out the session-signing key from its own secret."""
+        return self.channel_secret or hmac.new(self.jwt_secret.encode(), b"praana-ivr-channel", hashlib.sha256).hexdigest()
 
     @property
     def demo_helpers(self) -> bool:

@@ -5,6 +5,7 @@ Run: python e2e/e2e_test.py  → writes e2e/report.json and screenshots in e2e/s
 Each check records pass/fail from what actually happened in the browser; nothing is assumed.
 """
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -40,7 +41,7 @@ def patient_login(page, phone):
 
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(executable_path=os.environ.get("E2E_CHROMIUM") or None)
     ctx = b.new_context(viewport={"width": 390, "height": 844}, device_scale_factor=2)
     page = ctx.new_page()
 

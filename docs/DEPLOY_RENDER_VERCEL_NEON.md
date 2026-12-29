@@ -46,17 +46,24 @@ Project → Settings → Environment Variables (scope **Production**, and Previe
 These are baked in at build time: **Deployments → … → Redeploy** (untick "use existing build cache").
 The build now fails loudly if `NEXT_PUBLIC_API_BASE` is missing, points at localhost, or lacks `/api/v1`.
 
-## 4. Verify
+## 4. Load data without a laptop
+
+GitHub → Actions → **PRAANA provision synthetic demo patients** → Run workflow. It is idempotent and adds only what is missing:
+the privacy notice, lessons, data dictionary and DRAFT rules, then the three synthetic patients. To use the clinician portal, first add a
+repository secret `PRAANA_DEMO_STAFF_PASSWORD` (14+ characters, not the development password in `seed.py`). In demo mode the
+authenticator code is shown on screen, so this password is the only thing protecting the demo staff accounts.
+
+## 5. Verify
 
 1. `https://praana-smcf.onrender.com/api/v1/health` → `"env":"production"` (first call after idle can take ~50 s).
-2. `https://praana-smcf.onrender.com/api/v1/health/db` → `"database":"ok"`, `"rules_seeded":65`, `"synthetic_users"` ≥ 15,
+2. `https://praana-smcf.onrender.com/api/v1/health/db` → `"database":"ok"`, `"reference_data":"ok"`, `"rules_seeded":65`, `"synthetic_users"` ≥ 15,
    `"demo_mode":true`, `"cors_origins":["https://praana-rho.vercel.app"]`.
    If it says `"database":"error"`, the `kind` tells you why:
    `authentication_failed` (wrong/masked password in the URL), `host_not_found`, `database_not_found` (Neon default DB is `neondb`),
    `schema_missing` (run step 1), `ssl_error` (add `?sslmode=require`), `bad_url_scheme`, `timeout`.
 3. `https://praana-smcf.onrender.com/api/v1/notice/en` → JSON privacy notice (no error).
 4. Patient app: phone `9990000001` → Send OTP → the code appears on screen → Verify.
-5. Clinician portal: `nurse1` + the demo password from `backend/app/seed.py` → "Fill dev TOTP" → Sign in.
+5. Clinician portal: `nurse1` + the password you set in `PRAANA_DEMO_STAFF_PASSWORD` (or the `seed.py` password if you seeded with `app.seed demo`) → "Fill dev TOTP" → Sign in.
 
 ## Notes
 - Vercel *preview* URLs (`praana-git-…vercel.app`) are not in CORS; add them to `PRAANA_CORS_ORIGINS` if needed.

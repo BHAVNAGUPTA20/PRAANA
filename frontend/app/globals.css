@@ -98,6 +98,7 @@ table.t tr.click:hover td { background: #f7f9fc; }
 .tier.RED { background: var(--red-soft); color: var(--red); } .tier.AMBER { background: var(--amber-soft); color: var(--amber); }
 .tier.BLUE { background: var(--blue-soft); color: var(--blue); } .tier.GREY { background: var(--grey-soft); color: var(--grey); }
 .btn { border: 1px solid #cfd6df; background: #fff; border-radius: 8px; padding: 7px 12px; font-weight: 600; font-size: 13px; color: #1b2430; }
+.link { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: var(--teal); text-decoration: underline; text-align: left; }
 .btn.primary { background: #0f5257; border-color: #0f5257; color: #fff; }
 .btn.danger { background: #b42318; border-color: #b42318; color: #fff; }
 .btn:disabled { opacity: .5; }
@@ -116,3 +117,4 @@ table.t tr.click:hover td { background: #f7f9fc; }
 .error { color: var(--red); font-size: 13px; }
 .dev { background: #fff7e6; border: 1px dashed #e09a2f; color: #6b4300; padding: 8px 10px; border-radius: 8px; font-size: 12px; }
 @media (max-width: 900px) { .cl { grid-template-columns: 1fr; } .cl-side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; } .cl-who { display: none; } .grid2, .grid3 { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .cl-main { padding: 14px; } .panel { overflow-x: auto; } .kv { grid-template-columns: 1fr; } }

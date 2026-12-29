@@ -9,7 +9,7 @@ permissions:
 jobs:
   smoke-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - name: Check backend health and database
         run: |
@@ -61,6 +61,12 @@ jobs:
                   payload = json.loads(body)
                   if payload.get("database") != "ok":
                       raise SystemExit("Backend cannot verify database connectivity.")
+
+          # A healthy database can still be missing the rows patients need after sign-in.
+          status, body = request(base + "/api/v1/notice/en")
+          print(f"--- Privacy notice: HTTP {status} ---")
+          if status != 200:
+              raise SystemExit("Privacy notice is not loaded, so patients cannot pass the consent screen. Run the provisioning or migration workflow.")
           
           print("PRAANA live backend smoke test passed.")
           PY
@@ -89,3 +95,13 @@ jobs:
           except Exception as exc:
               raise SystemExit(f"CORS preflight failed: {exc}")
           PY
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Synthetic patient login, consent and dashboard on the live site
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python frontend/e2e/live_check.py

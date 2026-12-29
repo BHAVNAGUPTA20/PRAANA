@@ -17,7 +17,7 @@ export function useEmergencyCard() {
   const [card, setCard] = useState(FALLBACK);
   const [offline, setOffline] = useState(false);
   useEffect(() => {
-    fetch(`${API}/public/emergency`).then((r) => r.json()).then((j) => { setCard(j); setOffline(false); }).catch(() => setOffline(true));
+    fetch(`${API}/public/emergency`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); }).then((j) => { setCard(j); setOffline(false); }).catch(() => setOffline(true));
   }, []);
   return { card, offline };
 }

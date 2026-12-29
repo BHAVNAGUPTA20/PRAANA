@@ -3,7 +3,7 @@ from datetime import datetime, timedelta, timezone
 import pyotp
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import models as m
@@ -27,9 +27,30 @@ class OtpVerify(BaseModel):
     as_caregiver_for: str | None = None  # caregiver link id when signing in as a caregiver
 
 
+DEMO_CAREGIVER_PREFIX = "99900001"  # 9990000100–9990000199: reserved for synthetic caregivers in demonstrations
+
+
+def _is_demo_phone(db: Session, phone: str) -> bool:
+    """True only for synthetic accounts, or a reserved demo-caregiver number invited by a synthetic patient."""
+    users = db.execute(select(m.User.is_synthetic).where(m.User.phone == phone)).scalars().all()
+    people = db.execute(select(m.Person.is_synthetic).where(m.Person.phone == phone)).scalars().all()
+    if not all(users) or not all(people):
+        return False
+    if users:
+        return True
+    if len(phone) != 10 or not phone.startswith(DEMO_CAREGIVER_PREFIX):
+        return False
+    return db.execute(select(m.CaregiverLink.id).join(m.Person, m.Person.id == m.CaregiverLink.person_id).where(
+        m.CaregiverLink.phone == phone, m.CaregiverLink.status != "revoked", m.Person.is_synthetic.is_(True))).first() is not None
+
+
 @router.post("/otp/request", summary="Request a one-time passcode (patient or caregiver)")
 def otp_request(body: OtpRequest, db: Session = Depends(get_db)):
     s = get_settings()
+    recent = db.execute(select(func.count()).select_from(m.OtpChallenge).where(
+        m.OtpChallenge.phone == body.phone, m.OtpChallenge.expires_at > datetime.now(timezone.utc))).scalar_one()
+    if recent >= s.otp_max_requests:
+        raise HTTPException(429, "Too many codes requested for this number. Please wait a few minutes and try again.")
     code = sec.new_otp()
     db.add(m.OtpChallenge(phone=body.phone, code_hash=sec.hash_otp(code, body.phone), expires_at=datetime.now(timezone.utc) + timedelta(seconds=s.otp_ttl_seconds)))
     notify.queue(db, channel="sms", template="otp", body=f"Your PRAANA code is {code}. It expires in 5 minutes.", to_phone=body.phone)
@@ -37,8 +58,10 @@ def otp_request(body: OtpRequest, db: Session = Depends(get_db)):
     out = {"sent": True, "expires_in": s.otp_ttl_seconds}
     if s.is_dev:
         out["dev_code"] = code  # DEVELOPMENT ONLY – never returned in production
-    elif s.demo_mode and db.execute(select(m.User.id).where(m.User.phone == body.phone, m.User.is_synthetic.is_(True))).first():
+    elif s.demo_mode and _is_demo_phone(db, body.phone):
         out["dev_code"] = code  # DEMO DEPLOYMENT – synthetic accounts only; real phone numbers never get a code here
+    elif s.sms_provider == "console":
+        out["delivery"] = "not_configured"  # be honest: no SMS vendor is connected, so nothing was delivered
     return out
 
 
@@ -87,7 +110,7 @@ def otp_verify(body: OtpVerify, db: Session = Depends(get_db)):
 
 
 class StaffLogin(BaseModel):
-    username: str
+    username: str = Field(max_length=60)
     password: str
     totp: str = Field(pattern=r"^[0-9]{6}$")
 
@@ -95,6 +118,12 @@ class StaffLogin(BaseModel):
 @router.post("/staff/login", summary="Staff login with password and MFA (TOTP)")
 def staff_login(body: StaffLogin, db: Session = Depends(get_db)):
     u = db.execute(select(m.User).where(m.User.username == body.username)).scalar_one_or_none()
+    names = [body.username] + ([u.id] if u else [])
+    failures = db.execute(select(func.count()).select_from(m.AuditEvent).where(
+        m.AuditEvent.action == "login_failed", m.AuditEvent.object_id.in_(names),
+        m.AuditEvent.ts > datetime.now(timezone.utc) - timedelta(minutes=15))).scalar_one()
+    if failures >= get_settings().staff_login_max_failures:
+        raise HTTPException(429, "Too many failed sign-ins for this account. Please wait 15 minutes.")
     if not u or u.role not in sec.STAFF_ROLES or not u.active or not sec.verify_password(body.password, u.password_hash or ""):
         audit(db, None, "login_failed", "user", body.username, None, {})
         db.commit()

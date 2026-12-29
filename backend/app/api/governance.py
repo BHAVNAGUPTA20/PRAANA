@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import models as m
+from app.api.people import has_consent
 from app.core import security as sec
 from app.core.access import check_episode
 from app.core.audit import audit, verify_chain
@@ -88,6 +89,8 @@ class ActionIn(BaseModel):
 @router.post("/alerts/{alert_id}/action", summary="Record action taken / unable to contact")
 def action(alert_id: str, body: ActionIn, db: Session = Depends(get_db), p: Principal = Depends(sec.current_principal)):
     a = db.get(m.Alert, alert_id)
+    if not a:
+        raise HTTPException(404)
     if p.role in CLINICAL_ROLES:
         check_episode(db, p, a.episode_id)
     A.record_action(db, a, p, body.action, body.unable_to_contact)
@@ -104,6 +107,8 @@ class CloseIn(BaseModel):
 @router.post("/alerts/{alert_id}/close", summary="Human closure with documented outcome (AI cannot close)")
 def close(alert_id: str, body: CloseIn, db: Session = Depends(get_db), p: Principal = Depends(sec.current_principal)):
     a = db.get(m.Alert, alert_id)
+    if not a:
+        raise HTTPException(404)
     if p.role in CLINICAL_ROLES:
         check_episode(db, p, a.episode_id)
     A.close(db, a, p, body.closure_state, body.outcome, body.patient_informed)
@@ -250,6 +255,8 @@ def create_staff(body: StaffIn, db: Session = Depends(get_db), p: Principal = De
         raise HTTPException(422, "Unknown role")
     secret = sec.new_totp_secret()
     u = m.User(username=body.username, display_name=body.display_name, role=body.role, password_hash=sec.hash_password(body.password), totp_secret=secret)
+    if db.execute(select(m.User.id).where(m.User.username == body.username)).first():
+        raise HTTPException(409, "Username already exists")
     db.add(u)
     db.flush()
     audit(db, p, "create", "user", u.id, None, {"role": body.role})
@@ -285,12 +292,13 @@ IVR_MAP = {"redflag": {"1": "no", "2": "yes"}, "overall": {"1": "better", "2": "
 
 @router.post("/channels/ivr/checkin", summary="IVR/SMS provider webhook – keypad answers → same check-in pipeline (requires shared secret)")
 def ivr(body: IvrIn, x_praana_channel_secret: str = Header(default=""), db: Session = Depends(get_db)):
-    secret = get_settings().jwt_secret + ":ivr"
-    if not hmac.compare_digest(x_praana_channel_secret, secret):
+    if not hmac.compare_digest(x_praana_channel_secret.encode(), get_settings().ivr_channel_secret.encode()):
         raise HTTPException(401, "Invalid channel secret")
     ep = db.get(m.Episode, body.episode_id)
     if not ep or ep.person.phone != body.phone:
         raise HTTPException(404, "Episode/phone mismatch")
+    if not has_consent(db, ep.person_id):
+        raise HTTPException(409, "Remote monitoring consent not active")
     answers = {}
     for q, d in body.digits.items():
         if q == "pain":
@@ -303,5 +311,7 @@ def ivr(body: IvrIn, x_praana_channel_secret: str = Header(default=""), db: Sess
     ck = C.submit_checkin(db, ep, answers, user, "patient", "ivr", idem=f"ivr-{body.call_id}")
     db.commit()
     res = R.evaluate_episode(db, ep)
+    if answers.get("redflag") == "yes":
+        C.link_emergency_alert(db, ck, res)
     return {"checkin_id": ck.id, "say": "Thank you. If you have an emergency, hang up and dial 112." if answers.get("redflag") != "yes"
             else "This may be serious. Hang up and dial 112 now, or go to the nearest emergency department.", **res}

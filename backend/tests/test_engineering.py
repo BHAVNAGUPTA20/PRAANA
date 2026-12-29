@@ -3,6 +3,7 @@ import pytest
 from sqlalchemy import text
 
 from app import models as m
+from app.core.config import get_settings
 from app.scoring import instruments as S
 
 
@@ -135,7 +136,7 @@ def test_ivr_webhook_emergency(h, client):
     h.activate("RUL-048")
     _, eid = h.new_patient()
     r = client.post("/api/v1/channels/ivr/checkin", json={"phone": "9991112222", "episode_id": eid, "digits": {"redflag": "2"}, "call_id": "c2"},
-                    headers={"x-praana-channel-secret": "test-secret-not-for-production:ivr"})
+                    headers={"x-praana-channel-secret": get_settings().ivr_channel_secret})
     assert r.status_code == 200 and "112" in r.json()["say"]
     assert h.alerts(eid, "RUL-048")
 

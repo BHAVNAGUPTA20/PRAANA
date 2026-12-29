@@ -25,6 +25,14 @@ def _ser(o, fields):
     return {f: getattr(o, f) for f in fields}
 
 
+def _own(db, model, id_, ep):
+    """Fetch a child record only if it belongs to the episode whose access was just checked."""
+    o = db.get(model, id_)
+    if not o or o.episode_id != ep.id:
+        raise HTTPException(404, "Not found")
+    return o
+
+
 class EpisodeIn(BaseModel):
     person_id: str
     diagnosis: str | None = None
@@ -66,9 +74,11 @@ def list_episodes(db: Session = Depends(get_db), p: Principal = Depends(current_
                     "mrn": e.person.mrn if p.is_staff else None, "status": e.status, "surgery_date": e.surgery_date, "pod": f.pod(),
                     "modules": sorted(f.modules), "families": e.pathway_families, "open_alerts": {t: n for t, n in open_alerts},
                     "open_questions": db.query(m.Question).filter(m.Question.episode_id == e.id, m.Question.status == "open").count(),
-                    "top_concern": e.top_concern})
+                    "top_concern": e.top_concern, **(C.worklist_status(db, e) if p.is_staff else {})})
     tier_rank = {"RED": 0, "AMBER": 1, "BLUE": 2, "GREY": 3}
-    out.sort(key=lambda r: min([tier_rank[t] for t in r["open_alerts"]] or [9]))
+    out.sort(key=lambda r: (min([tier_rank[t] for t in r["open_alerts"]] or [9]), not r.get("attention")))
+    if p.is_staff:  # the patient's own "yes" to the emergency question always comes first
+        out.sort(key=lambda r: not r["emergency_open"])
     return out
 
 
@@ -93,6 +103,10 @@ def timeline(episode_id: str, db: Session = Depends(get_db), p: Principal = Depe
            "procedures": [_ser(x, ["id", "kind", "codes", "approach", "bowel_resection", "stoma", "urinary", "prior_pelvic_rt", "feeding_access", "epidural", "end_time", "created_at"]) for x in procs],
            "modules": [{"module": a.module, "reason": a.reason} for a in mods],
            "encounters": [_ser(x, ["id", "type", "start", "end", "reason"]) for x in encs]}
+    if p.is_staff:
+        links = db.execute(select(m.CaregiverLink).where(m.CaregiverLink.person_id == ep.person_id).order_by(m.CaregiverLink.valid_from)).scalars().all()
+        out["caregivers"] = [{"name": c.name, "relationship": c.relationship_, "scopes": c.scopes, "status": c.status} for c in links]
+        out["preparation"] = C.preparation_status(db, ep, f)
     return out
 
 
@@ -267,6 +281,16 @@ def list_instruments(episode_id: str, db: Session = Depends(get_db), p: Principa
 
 
 # ---------------- check-ins
+@router.get("/{episode_id}/checkins", summary="Submitted check-ins, newest first (staff)")
+def checkin_history(episode_id: str, db: Session = Depends(get_db), p: Principal = Depends(require_roles(*STAFF))):
+    ep = check_episode(db, p, episode_id)
+    rows = db.execute(select(m.CheckIn).where(m.CheckIn.episode_id == ep.id, m.CheckIn.status == "completed")
+                      .order_by(m.CheckIn.completed_at.desc()).limit(60)).scalars().all()
+    audit(db, p, "view", "checkins", ep.id, ep.person_id, {})
+    db.commit()
+    return [{"id": c.id, "at": c.completed_at, "channel": c.channel, "answered_by": c.answered_by, "answers": C.readable_answers(c.answers)} for c in rows]
+
+
 @router.get("/{episode_id}/checkin", summary="Today's adaptive check-in items (60–90 s)")
 def checkin_items(episode_id: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     ep = check_episode(db, p, episode_id, scope="symptoms")
@@ -285,11 +309,14 @@ def checkin_submit(episode_id: str, body: CheckinIn, db: Session = Depends(get_d
     if not has_consent(db, ep.person_id):
         raise HTTPException(409, "Remote monitoring consent not active")
     if body.client_id and db.execute(select(m.Observation).where(m.Observation.idempotency_key.like(f"{body.client_id}:%"))).first():
-        return {"duplicate": True, "created": [], "patient_instructions": []}
+        again = body.answers.get("redflag") == "yes"  # a retried emergency must still tell the patient to get help
+        return {"duplicate": True, "emergency": again, "next_step": _next_step({"patient_instructions": []}, again), "created": [], "patient_instructions": []}
     ck = C.submit_checkin(db, ep, body.answers, p, "caregiver" if p.role == "caregiver" else ("patient" if not p.is_staff else "staff"), body.channel, idem=body.client_id)
     db.commit()
     res = evaluate_episode(db, ep)
     emergency = body.answers.get("redflag") == "yes"
+    if emergency:
+        C.link_emergency_alert(db, ck, res)
     return {"checkin_id": ck.id, "emergency": emergency, "next_step": _next_step(res, emergency), **res}
 
 
@@ -337,7 +364,7 @@ class RouteIn(BaseModel):
 @router.post("/{episode_id}/questions/{qid}/route", summary="Navigator confirms category and assigns (RUL-052)")
 def route(episode_id: str, qid: str, body: RouteIn, db: Session = Depends(get_db), p: Principal = Depends(require_roles("coordinator", "nurse"))):
     ep = check_episode(db, p, episode_id, write=True)
-    q = db.get(m.Question, qid)
+    q = _own(db, m.Question, qid, ep)
     q.category, q.assigned_role, q.category_confirmed_by = body.category, body.assigned_role, p.id
     for t in db.execute(select(m.Task).where(m.Task.detail == qid, m.Task.status == "open")).scalars():
         t.status, t.completed_by = "done", p.id
@@ -354,7 +381,7 @@ class AnswerIn(BaseModel):
 @router.post("/{episode_id}/questions/{qid}/answer", summary="Answer or defer with reason")
 def answer(episode_id: str, qid: str, body: AnswerIn, db: Session = Depends(get_db), p: Principal = Depends(require_roles(*STAFF))):
     ep = check_episode(db, p, episode_id, write=True)
-    q = db.get(m.Question, qid)
+    q = _own(db, m.Question, qid, ep)
     if body.answer:
         q.status, q.answer, q.answered_by = "answered", body.answer, p.id
     elif body.defer_reason:
@@ -389,6 +416,8 @@ def education(episode_id: str, lang: str = "en", db: Session = Depends(get_db), 
 def edu_complete(episode_id: str, edu_id: str, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     ep = check_episode(db, p, episode_id, scope="plan", write=True)
     it = db.execute(select(m.EducationItem).where(m.EducationItem.edu_id == edu_id)).scalars().first()
+    if not it:
+        raise HTTPException(404, "Lesson not found")
     pr = db.execute(select(m.EducationProgress).where(m.EducationProgress.episode_id == ep.id, m.EducationProgress.edu_id == edu_id)).scalars().first()
     if not pr:
         pr = m.EducationProgress(episode_id=ep.id, edu_id=edu_id, content_version=it.version)
@@ -406,6 +435,8 @@ class TeachBackIn(BaseModel):
 def teach_back(episode_id: str, edu_id: str, body: TeachBackIn, db: Session = Depends(get_db), p: Principal = Depends(require_roles(*STAFF))):
     ep = check_episode(db, p, episode_id, write=True)
     it = db.execute(select(m.EducationItem).where(m.EducationItem.edu_id == edu_id)).scalars().first()
+    if not it:
+        raise HTTPException(404, "Lesson not found")
     pr = db.execute(select(m.EducationProgress).where(m.EducationProgress.episode_id == ep.id, m.EducationProgress.edu_id == edu_id)).scalars().first()
     if not pr:
         pr = m.EducationProgress(episode_id=ep.id, edu_id=edu_id, content_version=it.version)
@@ -501,7 +532,7 @@ def add_pending(episode_id: str, body: PendingIn, db: Session = Depends(get_db),
 @router.post("/{episode_id}/pending-results/{rid}/communicated", summary="Mark result communicated to patient")
 def communicated(episode_id: str, rid: str, summary: str, db: Session = Depends(get_db), p: Principal = Depends(require_roles(*STAFF))):
     ep = check_episode(db, p, episode_id, write=True)
-    r = db.get(m.PendingResult, rid)
+    r = _own(db, m.PendingResult, rid, ep)
     r.communicated_at, r.result_summary = datetime.now(timezone.utc), summary
     audit(db, p, "update", "pending_result", rid, ep.person_id, {})
     db.commit()

@@ -18,7 +18,7 @@ class ConsoleProvider:
     name = "console"
 
     def send(self, n: m.Notification) -> str:
-        log.info("[%s → %s%s] %s", n.channel, n.to_phone or n.to_role or n.to_user_id, "", n.body)
+        log.info("[%s → %s%s] %s", n.channel, n.to_phone or n.to_role or n.to_user_id, "", "[OTP redacted]" if n.template == "otp" else n.body)
         return "sent"
 
 
@@ -34,5 +34,7 @@ def queue(db: Session, *, channel: str, template: str, body: str, to_user_id=Non
         n.status = provider.send(n)
     except Exception as e:  # delivery failure is recorded, never silent
         n.status = "failed"
-        log.error("notification failed: %s", e)
+        log.error("notification failed: %s", type(e).__name__)
+    if template == "otp":
+        n.body = "[OTP redacted]"  # delivered above; the outbox table must not hold usable codes
     return n

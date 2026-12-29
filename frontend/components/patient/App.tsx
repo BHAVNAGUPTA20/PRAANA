@@ -1,7 +1,8 @@
 "use client";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { call, fmt, fmtDate, getToken, setToken, IS_DEV, ApiError, queueOffline, flushOffline } from "@/lib/api";
+import { call, fmt, fmtDate, getToken, setToken, IS_DEV, ApiError, queueOffline, flushOffline, SESSION_ENDED } from "@/lib/api";
+import { Loading, LoadError, useLoad } from "../ui";
 import { t, Lang } from "@/lib/i18n";
 import EmergencyScreen from "./Emergency";
 
@@ -23,12 +24,14 @@ export default function PatientApp() {
   const [online, setOnline] = useState(true);
   const [consents, setConsents] = useState<any>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [ended, setEnded] = useState(false);
   const L = t(lang);
 
   useEffect(() => { setTok(getToken("patient")); }, []);
   useEffect(() => {
     const up = () => { setOnline(true); flushOffline(token); };
     const down = () => setOnline(false);
+    if (token && navigator.onLine) flushOffline(token);
     setOnline(navigator.onLine);
     window.addEventListener("online", up); window.addEventListener("offline", down);
     return () => { window.removeEventListener("online", up); window.removeEventListener("offline", down); };
@@ -39,14 +42,11 @@ export default function PatientApp() {
     setLoadError(null);
     try {
       const m = await call("/me", { token });
-      setMe(m);
+      const c = m.role === "patient" && m.registered ? (await call("/consents", { token })).consents : { care_monitoring: { status: "given" } };
       if (m.person?.language) setLang(m.person.language);
-      if (m.role === "patient" && m.registered) setConsents((await call("/consents", { token })).consents);
-      else setConsents({ care_monitoring: { status: "given" } });
+      setConsents(c); setMe(m);  // set together, so no screen is ever shown with only half the answer
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        setToken("patient", null); setTok(null); setMe(null);
-      } else {
+      if (!(e instanceof ApiError && e.status === 401)) {  // 401 is handled by the SESSION_ENDED listener
         setLoadError(e instanceof Error ? e.message : "Unable to load your PRAANA account. Please try again.");
       }
     }
@@ -54,22 +54,34 @@ export default function PatientApp() {
   useEffect(() => { load(); }, [load]);
 
   const episode = me?.episodes?.[0]?.id as string | undefined;
-  const signOut = () => { setToken("patient", null); setTok(null); setMe(null); };
+  const signOut = useCallback(() => { setToken("patient", null); setTok(null); setMe(null); setConsents(null); setLoadError(null); setTab("today"); }, []);
+  useEffect(() => {
+    const onEnd = (e: Event) => { if ((e as CustomEvent).detail === token) { signOut(); setEnded(true); } };
+    window.addEventListener(SESSION_ENDED, onEnd);
+    return () => window.removeEventListener(SESSION_ENDED, onEnd);
+  }, [token, signOut]);
+  // A caregiver sees only the screens the patient's permissions allow (the server enforces the same rule).
+  const NEEDS: Record<Tab, string | null> = { today: "plan", learn: "plan", checkin: "symptoms", ask: "messages", more: null };
+  const allowed = (k: Tab) => me?.role !== "caregiver" || NEEDS[k] === null || (me.scopes || []).includes(NEEDS[k]);
+  const tabs = (["today", "checkin", "learn", "ask", "more"] as Tab[]).filter(allowed);
+  const shown: Tab = tabs.includes(tab) ? tab : tabs[0];
+  const monitoring = consents?.care_monitoring?.status;
+  const leave = <button className="big secondary" onClick={signOut}>{L.signout}</button>;
 
   let body: React.ReactElement;
-  if (!token) body = <Login L={L} onToken={(tk) => { setToken("patient", tk); setTok(tk); }} />;
-  else if (!me && loadError) body = <div className="card"><h3>Unable to connect to PRAANA</h3><p className="note">{loadError}</p><button className="primary" onClick={load}>Retry</button><button className="secondary" onClick={signOut}>Sign in again</button></div>;
-  else if (!me) body = <p className="pt-sub">Loading…</p>;
-  else if (!me.registered) body = <div className="card"><h3>We could not find your registration</h3><p className="note">Please visit the clinic navigator desk. They will register you with this phone number.</p></div>;
-  else if (me.role === "patient" && consents && consents.care_monitoring?.status !== "given") body = <Consent token={token} lang={lang} onDone={load} />;
-  else if (!episode) body = <div className="card"><h3>No surgery plan yet</h3><p className="note">Your team will add your plan here.</p></div>;
+  if (!token) body = <Login L={L} ended={ended} onToken={(tk) => { setEnded(false); setToken("patient", tk); setTok(tk); }} />;
+  else if (!me && loadError) body = <div className="card"><h3>Unable to connect to PRAANA</h3><p className="note">{loadError}</p><button className="big primary" style={{ marginBottom: 10 }} onClick={load}>Try again</button><button className="big secondary" onClick={signOut}>Sign in again</button></div>;
+  else if (!me) body = <Loading />;
+  else if (!me.registered) body = <div className="card"><h3>We could not find your registration</h3><p className="note">Please visit the clinic navigator desk. They will register you with this phone number.</p>{leave}</div>;
+  else if (me.role === "patient" && monitoring !== "given") body = <Consent token={token} lang={lang} previous={monitoring} onDone={load} leave={leave} />;
+  else if (!episode) body = <div className="card"><h3>No surgery plan yet</h3><p className="note">Your team will add your plan here.</p>{leave}</div>;
   else body = (
     <>
-      {tab === "today" && <Today token={token} ep={episode} me={me} L={L} go={setTab} />}
-      {tab === "checkin" && <CheckIn token={token} ep={episode} L={L} online={online} onEmergency={() => setSos(true)} done={() => setTab("today")} />}
-      {tab === "learn" && <Learn token={token} ep={episode} lang={lang} />}
-      {tab === "ask" && <Ask token={token} ep={episode} L={L} />}
-      {tab === "more" && <More token={token} me={me} lang={lang} setLang={setLang} L={L} signOut={signOut} onEmergency={() => setSos(true)} reload={load} />}
+      {shown === "today" && <Today token={token} ep={episode} me={me} L={L} go={setTab} />}
+      {shown === "checkin" && <CheckIn token={token} ep={episode} L={L} online={online} onEmergency={() => setSos(true)} done={() => setTab(tabs[0])} />}
+      {shown === "learn" && <Learn token={token} ep={episode} lang={lang} />}
+      {shown === "ask" && <Ask token={token} ep={episode} L={L} />}
+      {shown === "more" && <More token={token} me={me} ep={episode} lang={lang} setLang={setLang} L={L} signOut={signOut} onEmergency={() => setSos(true)} reload={load} />}
     </>
   );
 
@@ -83,12 +95,13 @@ export default function PatientApp() {
         <main className="pt-main">
           {lang === "hi" && <div className="banner warn">{L.draftBanner}</div>}
           {!online && <div className="banner warn">{L.offline}</div>}
+          {me && loadError && <LoadError message={loadError} retry={load} />}
           {body}
         </main>
-        {token && me?.registered && episode && (consents?.care_monitoring?.status === "given") && (
-          <nav className="tabbar" aria-label="Main">
-            {(["today", "checkin", "learn", "ask", "more"] as Tab[]).map((k) => (
-              <button key={k} aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>{ICON[k]}<span>{(L as any)[k]}</span></button>
+        {token && me?.registered && episode && monitoring === "given" && (
+          <nav className="tabbar" aria-label="Main" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+            {tabs.map((k) => (
+              <button key={k} aria-current={shown === k ? "page" : undefined} onClick={() => setTab(k)}>{ICON[k]}<span>{(L as any)[k]}</span></button>
             ))}
           </nav>
         )}
@@ -99,35 +112,41 @@ export default function PatientApp() {
 }
 
 // ---------------------------------------------------------------- login
-function Login({ L, onToken }: { L: any; onToken: (t: string) => void }) {
+function Login({ L, ended, onToken }: { L: any; ended: boolean; onToken: (t: string) => void }) {
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState(false);
   const [dev, setDev] = useState<string | null>(null);
   const [invite, setInvite] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [noSms, setNoSms] = useState(false);
   const send = async () => {
-    setErr("");
-    try { const r = await call("/auth/otp/request", { body: { phone } }); setSent(true); setDev(r.dev_code || null); } catch (e: any) { setErr(e.message); }
+    setErr(""); setBusy(true);
+    try { const r = await call("/auth/otp/request", { body: { phone } }); setSent(true); setCode(""); setDev(r.dev_code || null); setNoSms(r.delivery === "not_configured"); } catch (e: any) { setErr(e.message); }
+    setBusy(false);
   };
   const verify = async () => {
-    setErr("");
-    try { const r = await call("/auth/otp/verify", { body: { phone, code, ...(invite ? { as_caregiver_for: invite } : {}) } }); onToken(r.token); } catch (e: any) { setErr(e.message); }
+    setErr(""); setBusy(true);
+    try { const r = await call("/auth/otp/verify", { body: { phone, code, ...(invite ? { as_caregiver_for: invite } : {}) } }); onToken(r.token); } catch (e: any) { setErr(e.message); setBusy(false); }
   };
   return (
     <div>
       <h1 className="pt-h1">{L.welcome}</h1>
       <p className="pt-sub">{L.notEmergency}</p>
+      {ended && <div className="banner warn" role="status">Your session has ended. Please sign in again.</div>}
       <label className="label" htmlFor="ph">{L.phone}</label>
       <input id="ph" className="field" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^0-9+]/g, ""))} placeholder="98XXXXXXXX" />
-      {!sent ? <button className="big primary" style={{ marginTop: 14 }} disabled={phone.length < 10} onClick={send}>{L.sendCode}</button> : (
+      {!sent ? <button className="big primary" style={{ marginTop: 14 }} disabled={busy || phone.length < 10} onClick={send}>{busy ? "Please wait…" : L.sendCode}</button> : (
         <>
           <label className="label" htmlFor="otp">{L.code}</label>
           <input id="otp" className="field" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
           {IS_DEV && dev && <p className="dev" style={{ marginTop: 8 }}>Development only – synthetic code: <b>{dev}</b></p>}
+          {noSms && <p className="banner warn" style={{ marginTop: 8 }}>Text messages are not switched on in this demonstration, so no code was sent. Please use one of the synthetic demo numbers.</p>}
           <details style={{ margin: "12px 0" }}><summary className="note">I am a caregiver with an invitation</summary>
             <input className="field" style={{ marginTop: 8, fontSize: 14 }} value={invite} onChange={(e) => setInvite(e.target.value.trim())} placeholder="Invitation code" /></details>
-          <button className="big primary" disabled={code.length !== 6} onClick={verify}>{L.verify}</button>
+          <button className="big primary" disabled={busy || code.length !== 6} onClick={verify}>{busy ? "Please wait…" : L.verify}</button>
+          <button className="big secondary" style={{ marginTop: 10 }} disabled={busy} onClick={() => { setSent(false); setCode(""); setDev(null); setNoSms(false); setErr(""); }}>Change number or get a new code</button>
         </>
       )}
       {err && <p className="error" role="alert">{err}</p>}
@@ -137,15 +156,20 @@ function Login({ L, onToken }: { L: any; onToken: (t: string) => void }) {
 }
 
 // ---------------------------------------------------------------- consent (layered notice, separate purposes)
-function Consent({ token, lang, onDone }: { token: string; lang: Lang; onDone: () => void }) {
-  const [n, setN] = useState<any>(null);
+function Consent({ token, lang, previous, onDone, leave }: { token: string; lang: Lang; previous?: string; onDone: () => void; leave: React.ReactElement }) {
+  const { data: n, error, reload } = useLoad(() => call(`/notice/${lang}`), [lang]);
+  const [reviewing, setReviewing] = useState(!previous);
   const [d, setD] = useState<Record<string, boolean>>({});
   const [more, setMore] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { call(`/notice/${lang}`).then(setN); }, [lang]);
-  if (!n) return <p className="pt-sub">Loading…</p>;
+  if (!reviewing) return (
+    <div className="card"><h3>Remote check-ins are off</h3>
+      <p className="note">You chose not to share check-ins and messages through PRAANA. Your hospital care does not change. Contact your hospital team in the usual way, and use SOS for emergency information.</p>
+      <button className="big primary" style={{ marginBottom: 10 }} onClick={() => setReviewing(true)}>Review my choices</button>{leave}</div>);
+  if (error) return <LoadError message={error} retry={reload}>{leave}</LoadError>;
+  if (!n) return <Loading />;
   const save = async () => {
-    try { await call("/consents", { token, body: { decisions: Object.fromEntries(Object.keys(n.purposes).map((k) => [k, !!d[k]])), notice_version: n.version, language: lang } }); onDone(); }
+    try { await call("/consents", { token, body: { decisions: Object.fromEntries(Object.keys(n.purposes).map((k) => [k, !!d[k]])), notice_version: n.version, language: lang } }); setReviewing(false); onDone(); }
     catch (e: any) { setErr(e.message); }
   };
   return (
@@ -165,6 +189,7 @@ function Consent({ token, lang, onDone }: { token: string; lang: Lang; onDone: (
         ))}
       </div>
       <button className="big primary" onClick={save}>Save my choices</button>
+      <div style={{ marginTop: 10 }}>{leave}</div>
       <p className="note" style={{ marginTop: 10 }}>You can change these at any time under More → Your choices.</p>
       {err && <p className="error">{err}</p>}
     </div>
@@ -173,17 +198,18 @@ function Consent({ token, lang, onDone }: { token: string; lang: Lang; onDone: (
 
 // ---------------------------------------------------------------- today
 function Today({ token, ep, me, L, go }: any) {
-  const [v, setV] = useState<any>(null);
-  const [next, setNext] = useState<any>(null);
+  const { data: v, error, reload } = useLoad(() => call(`/episodes/${ep}/patient-view`, { token }), [ep, token]);
+  const { data: next, error: nextErr, reload: reloadNext } = useLoad(() => call(`/episodes/${ep}/next-steps`, { token }), [ep, token]);
+  const { data: lessons } = useLoad(() => call(`/episodes/${ep}/education`, { token }), [ep, token]);
   const [asked, setAsked] = useState(false);
-  useEffect(() => {
-    call(`/episodes/${ep}/patient-view`, { token }).then(setV).catch(() => {});
-    call(`/episodes/${ep}/next-steps`, { token }).then(setNext).catch(() => {});
-  }, [ep, token]);
-  if (!v) return <p className="pt-sub">Loading…</p>;
+  const [err, setErr] = useState("");
+  const can = (s: string) => me.role !== "caregiver" || (me.scopes || []).includes(s);
+  if (error) return <LoadError message={error} retry={reload} />;
+  if (!v) return <Loading />;
   const phases = ["PREPARE", "RECOVER", "RECONNECT"];
   const idx = phases.indexOf(v.phase);
-  const requestCall = async () => { await call(`/episodes/${ep}/questions`, { token, body: { text: "Please call me", urgent: true } }); setAsked(true); };
+  const requestCall = async () => { setErr(""); try { await call(`/episodes/${ep}/questions`, { token, body: { text: "Please call me", urgent: true } }); setAsked(true); } catch (e: any) { setErr(`Your request was NOT sent. ${e.message}`); } };
+  const prep = (lessons || []).filter((x: any) => /^(pre-op|enrol)/i.test(x.phase));
   return (
     <div>
       <span className="phase">{v.phase} · {L.phase[v.phase]}</span>
@@ -191,20 +217,26 @@ function Today({ token, ep, me, L, go }: any) {
       <h1 className="pt-h1">Namaste{me.person?.name ? `, ${me.person.name.split(" ")[0]}` : ""}</h1>
       <p className="pt-sub">{v.status === "preop" ? `Your operation is planned for ${fmtDate(v.surgery_date)}.` : v.pod !== null && v.pod >= 0 ? `Day ${v.pod} after your operation.` : ""}</p>
       {v.reports_with_team.length > 0 && <div className="banner warn"><b>Your report is with the care team.</b> They will contact you. If you feel worse, use SOS.</div>}
-      {v.status !== "preop" || true ? (v.checkin_done_today
+      {can("symptoms") && (v.checkin_done_today
         ? <div className="banner ok">✓ {L.checkinDone}</div>
-        : <button className="big primary" onClick={() => go("checkin")} style={{ marginBottom: 14 }}>{L.startCheckin} · ~1 min</button>) : null}
-      <div className="card">
+        : <button className="big primary" onClick={() => go("checkin")} style={{ marginBottom: 14 }}>{L.startCheckin} · ~1 min</button>)}
+      {v.status === "preop" && prep.length > 0 && <div className="card">
+        <h3>Getting ready</h3>
+        <p className="note">{prep.filter((x: any) => x.completed).length} of {prep.length} lessons read. Fasting and medicine instructions come from your own clinical team. If you have not received them, ask before the day of surgery.</p>
+        <button className="btn" onClick={() => go("learn")}>Continue preparing</button> {can("messages") && <button className="btn" onClick={() => go("ask")}>Ask my team</button>}</div>}
+      {can("messages") && <div className="card">
         <h3>{L.worry}</h3>
         <p className="note">{v.top_concern ? `“${v.top_concern}”` : "Tell us in your own words. A named person will answer."}</p>
         <button className="btn" onClick={() => go("ask")}>{v.top_concern ? "See my questions" : "Tell us"}</button>
         {v.open_questions > 0 && <span className="chip warn" style={{ marginLeft: 8 }}>{v.open_questions} open</span>}
-      </div>
+      </div>}
+      {nextErr && <LoadError message={nextErr} retry={reloadNext} />}
       {next && (next.appointments.length > 0 || next.pending.length > 0) && <div className="card"><h3>My next steps</h3>
         {next.appointments.map((a: any) => <div className="list-row" key={a.id}><span>{a.purpose}<br /><span className="note">{a.place}</span></span><b>{fmt(a.when)}</b></div>)}
         {next.pending.map((p: any, i: number) => <div className="list-row" key={i}><span>{p.item}<br /><span className="note">Owner: {p.owner_role}</span></span><span className={`chip ${p.communicated ? "ok" : ""}`}>{p.communicated ? "Discussed" : `Due ${fmtDate(p.due_at)}`}</span></div>)}
       </div>}
-      <button className="big secondary" onClick={requestCall} disabled={asked}>{asked ? "Call requested ✓" : L.callTeam}</button>
+      {can("messages") && <button className="big secondary" onClick={requestCall} disabled={asked}>{asked ? "Call requested ✓" : L.callTeam}</button>}
+      {err && <p className="error" role="alert">{err}</p>}
       <p className="note" style={{ marginTop: 12 }}>{L.notEmergency}</p>
     </div>
   );
@@ -218,17 +250,23 @@ function CheckIn({ token, ep, L, online, onEmergency, done }: any) {
   const [res, setRes] = useState<any>(null);
   const [err, setErr] = useState("");
   const clientId = useMemo(() => `ck-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, []);
-  useEffect(() => { call(`/episodes/${ep}/checkin`, { token }).then((r) => setItems(r.items)).catch((e) => setErr(e.message)); }, [ep, token]);
-  if (err) return <div className="banner danger">{err}</div>;
-  if (!items) return <p className="pt-sub">Loading…</p>;
+  const loadItems = useCallback(() => { setErr(""); call(`/episodes/${ep}/checkin`, { token }).then((r) => setItems(r.items)).catch((e) => setErr(e.message)); }, [ep, token]);
+  useEffect(() => { loadItems(); }, [loadItems]);
+  if (err) return <LoadError message={err} retry={loadItems} />;
+  if (!items) return <Loading />;
   // show_if: every key must match; a multi-select answer matches if it contains any listed value
   const matches = (ans: any, vals: any[]) => (Array.isArray(ans) ? ans.some((x) => vals.includes(x)) : vals.includes(ans));
   const visible = items.filter((q) => !q.show_if || Object.entries(q.show_if).every(([k, vals]: any) => matches(a[k], vals)));
   const q = visible[i];
   const submit = async (answers: Record<string, any>) => {
     const body = { answers, channel: "app", client_id: clientId };
-    if (!online) { queueOffline({ path: `/episodes/${ep}/checkin`, body }); setRes({ offline: true }); return; }
-    try { setRes(await call(`/episodes/${ep}/checkin`, { token, body })); } catch (e: any) { queueOffline({ path: `/episodes/${ep}/checkin`, body }); setRes({ offline: true, error: e.message }); }
+    const emergency = answers.redflag === "yes";  // the advice to get help never depends on the server
+    if (!online) { queueOffline({ path: `/episodes/${ep}/checkin`, body }); setRes({ offline: true, emergency }); return; }
+    try { setRes(await call(`/episodes/${ep}/checkin`, { token, body })); } catch (e: any) {
+      const rejected = e instanceof ApiError && e.status >= 400 && e.status < 500;  // the server said no: retrying later will not help
+      if (!rejected || e.status === 401) queueOffline({ path: `/episodes/${ep}/checkin`, body });
+      setRes(rejected ? { failed: e.message, emergency } : { offline: true, emergency });
+    }
   };
   const choose = (v: any) => {
     const na = { ...a, [q.id]: v };
@@ -238,8 +276,11 @@ function CheckIn({ token, ep, L, online, onEmergency, done }: any) {
   };
   if (res) return (
     <div>
-      <h1 className="pt-h1">{res.emergency ? "Please get help now" : "Thank you"}</h1>
-      {res.offline && <div className="banner warn">{L.offline}</div>}
+      <h1 className="pt-h1">{res.emergency ? "Please get help now" : res.failed ? "Not sent" : "Thank you"}</h1>
+      {res.emergency && !res.next_step && <div className="banner danger" role="alert"><b>Call 112 or go to the nearest emergency department now.</b> Do not wait for a reply from the app.</div>}
+      {res.offline && <div className="banner warn"><b>Not sent yet.</b> Your answers are saved on this phone and will be sent when PRAANA can be reached. Your team has not seen them. If you feel unwell, call your hospital or use SOS.</div>}
+      {res.failed && <><div className="banner danger" role="alert"><b>Your team has not received these answers.</b> {res.failed}</div>
+        <button className="big secondary" style={{ marginBottom: 10 }} onClick={() => { setRes(null); setI(0); }}>Check my answers</button></>}
       {res.next_step && <div className={`banner ${res.emergency || res.patient_instructions?.some((p: any) => ["RED", "AMBER"].includes(p.tier)) ? "danger" : "ok"}`}>{res.next_step}</div>}
       {res.patient_instructions?.map((p: any, k: number) => <div key={k} className="card"><p style={{ margin: 0, fontSize: 17 }}>{p.message}</p></div>)}
       <button className="big primary" onClick={done}>Done</button>
@@ -272,6 +313,8 @@ function CheckIn({ token, ep, L, online, onEmergency, done }: any) {
       })}<button className="big primary" onClick={() => setI(i + 1)}>{L.next}</button></>}
       {q.kind === "number" && <><input className="field" inputMode="numeric" value={a[q.id] ?? ""} onChange={(e) => setA({ ...a, [q.id]: e.target.value.replace(/\D/g, "") })} placeholder="mL" />
         <button className="big primary" style={{ marginTop: 12 }} onClick={() => setI(i + 1)}>{L.next}</button></>}
+      {q.kind === "decimal" && <><input className="field" inputMode="decimal" aria-label={q.text} value={a[q.id] ?? ""} onChange={(e) => setA({ ...a, [q.id]: e.target.value.replace(",", ".").replace(/[^0-9.]/g, "") })} placeholder="37.5" />
+        <button className="big primary" style={{ marginTop: 12 }} onClick={() => setI(i + 1)}>{L.next}</button></>}
       {q.kind === "text" && <><textarea className="field" value={a[q.id] ?? ""} onChange={(e) => setA({ ...a, [q.id]: e.target.value })} />
         <button className="big primary" style={{ marginTop: 12 }} onClick={() => setI(i + 1)}>{L.next}</button></>}
       <div style={{ display: "flex", justifyContent: "space-between", marginTop: 14 }}>
@@ -284,14 +327,19 @@ function CheckIn({ token, ep, L, online, onEmergency, done }: any) {
 
 // ---------------------------------------------------------------- learn
 function Learn({ token, ep, lang }: any) {
-  const [items, setItems] = useState<any[]>([]);
+  const { data, error, reload } = useLoad<any[]>(() => call(`/episodes/${ep}/education`, { token, query: { lang } }), [ep, lang, token]);
   const [open, setOpen] = useState<string | null>(null);
-  const load = () => call(`/episodes/${ep}/education`, { token, query: { lang } }).then(setItems);
-  useEffect(() => { load(); }, [ep, lang]);
-  const complete = async (id: string) => { await call(`/episodes/${ep}/education/${id}/complete`, { token, method: "POST" }); load(); };
+  const [err, setErr] = useState("");
+  const complete = async (id: string) => { setErr(""); try { await call(`/episodes/${ep}/education/${id}/complete`, { token, method: "POST" }); reload(); } catch (e: any) { setErr(e.message); } };
+  if (error) return <LoadError message={error} retry={reload} />;
+  if (!data) return <Loading />;
+  const items = data;
   return (
     <div>
       <h1 className="pt-h1">Learn</h1>
+      <p className="pt-sub">General education, not personal medical advice.</p>
+      {err && <p className="error" role="alert">{err}</p>}
+      {!items.length && <p className="note">No lessons yet.</p>}
       {items.some((x) => x.status === "draft") && <div className="banner warn">These lessons are drafts awaiting approval by your clinical team. Follow your team's advice if anything differs.</div>}
       {items[0]?.language_note && <div className="banner warn">{items[0].language_note}</div>}
       {items.map((x) => (
@@ -309,13 +357,12 @@ function Learn({ token, ep, lang }: any) {
 
 // ---------------------------------------------------------------- ask
 function Ask({ token, ep, L }: any) {
-  const [qs, setQs] = useState<any[]>([]);
+  const { data: qs, error, reload: load } = useLoad<any[]>(() => call(`/episodes/${ep}/questions`, { token }), [ep, token]);
+  const [err, setErr] = useState("");
   const [text, setText] = useState("");
   const [urgent, setUrgent] = useState(false);
   const [kind, setKind] = useState<"question" | "top_concern">("question");
-  const load = () => call(`/episodes/${ep}/questions`, { token }).then(setQs);
-  useEffect(() => { load(); }, [ep]);
-  const send = async () => { await call(`/episodes/${ep}/questions`, { token, body: { text, urgent, kind } }); setText(""); setUrgent(false); load(); };
+  const send = async () => { setErr(""); try { await call(`/episodes/${ep}/questions`, { token, body: { text, urgent, kind } }); setText(""); setUrgent(false); load(); } catch (e: any) { setErr(`Your message was NOT sent. ${e.message}`); } };
   return (
     <div>
       <h1 className="pt-h1">{L.ask_q}</h1>
@@ -327,9 +374,11 @@ function Ask({ token, ep, L }: any) {
         <textarea className="field" aria-label="Your question" value={text} onChange={(e) => setText(e.target.value)} placeholder={kind === "top_concern" ? L.worry : "Type your question"} />
         <label className="toggle"><span>{L.urgent}</span><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /></label>
         <button className="big primary" disabled={!text.trim()} onClick={send}>{L.submit}</button>
+        {err && <p className="error" role="alert">{err}</p>}
       </div>
       <h3>{L.myQuestions}</h3>
-      {qs.map((q) => (
+      {error ? <LoadError message={error} retry={load} /> : !qs && <Loading />}
+      {(qs || []).map((q) => (
         <div className="card" key={q.id}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}><b>{q.kind === "top_concern" ? "Worry" : "Question"}</b>
             <span className={`chip ${q.status === "answered" ? "ok" : "warn"}`}>{q.status === "answered" ? L.answered : q.status === "deferred" ? "Deferred" : `${L.withTeam}${q.assigned_role ? ` · ${q.assigned_role}` : ""}`}</span></div>
@@ -342,10 +391,11 @@ function Ask({ token, ep, L }: any) {
 }
 
 // ---------------------------------------------------------------- more: language, consents, caregivers, privacy
-function More({ token, me, lang, setLang, L, signOut, onEmergency, reload }: any) {
-  const [view, setView] = useState<"menu" | "consent" | "care" | "privacy">("menu");
-  const savePrefs = async (l: Lang) => { setLang(l); if (me.role === "patient") await call("/me/preferences", { token, method: "PATCH", body: { language: l } }); };
-  if (view === "consent") return <MyConsents token={token} back={() => setView("menu")} />;
+function More({ token, me, ep, lang, setLang, L, signOut, onEmergency, reload }: any) {
+  const [view, setView] = useState<"menu" | "consent" | "care" | "privacy" | "meds">("menu");
+  const savePrefs = async (l: Lang) => { setLang(l); if (me.role === "patient") await call("/me/preferences", { token, method: "PATCH", body: { language: l } }).catch(() => {}); };
+  if (view === "consent") return <MyConsents token={token} back={() => setView("menu")} changed={reload} />;
+  if (view === "meds") return <MyMedicines token={token} ep={ep} back={() => setView("menu")} />;
   if (view === "care") return <Caregivers token={token} back={() => setView("menu")} />;
   if (view === "privacy") return <Privacy token={token} back={() => setView("menu")} />;
   return (
@@ -358,6 +408,7 @@ function More({ token, me, lang, setLang, L, signOut, onEmergency, reload }: any
         </div>
         <p className="note">Hindi screens are a draft awaiting language validation.</p>
       </div>
+      {(me.role === "patient" || me.scopes?.includes("medicines")) && <button className="opt" onClick={() => setView("meds")}>My medicines</button>}
       {me.role === "patient" && <>
         <button className="opt" onClick={() => setView("consent")}>{L.consent}</button>
         <button className="opt" onClick={() => setView("care")}>{L.caregivers}</button>
@@ -370,15 +421,33 @@ function More({ token, me, lang, setLang, L, signOut, onEmergency, reload }: any
   );
 }
 
-function MyConsents({ token, back }: any) {
-  const [c, setC] = useState<any>({});
+function MyMedicines({ token, ep, back }: any) {
+  const { data, error, reload } = useLoad<any[]>(() => call(`/episodes/${ep}/medications`, { token }), [ep, token]);
+  return (
+    <div><button className="btn" onClick={back}>← Back</button><h1 className="pt-h1">My medicines</h1>
+      <p className="pt-sub">The list your clinical team has recorded. PRAANA does not prescribe. Do not start, stop or change a medicine without asking your team.</p>
+      {error ? <LoadError message={error} retry={reload} /> : !data ? <Loading /> : !data.length && <div className="card"><p className="note">Your team has not recorded any medicines here yet. Ask them if you are unsure what to take.</p></div>}
+      {(data || []).map((x) => <div className="card" key={x.id}><h3>{x.name}</h3>
+        <p style={{ margin: "0 0 6px", fontSize: 17 }}>{x.dose_text || "Dose: ask your team"}</p>
+        <p className="note">{[x.list_type === "discharge" ? "After discharge" : "Before admission", x.purpose_plain, x.change, x.reason].filter(Boolean).join(" · ")}</p></div>)}
+    </div>
+  );
+}
+
+function MyConsents({ token, back, changed }: any) {
+  const { data, error, reload: load } = useLoad(() => call("/consents", { token }), [token]);
+  const c = data?.consents || {};
   const [msg, setMsg] = useState("");
-  const load = () => call("/consents", { token }).then((r) => setC(r.consents));
-  useEffect(() => { load(); }, []);
-  const withdraw = async (p: string) => { const r = await call(`/consents/${p}/withdraw`, { token, method: "POST" }); setMsg(r.message || "Withdrawn."); load(); };
+  const [err, setErr] = useState("");
+  const withdraw = async (p: string) => {
+    setErr("");
+    try { const r = await call(`/consents/${p}/withdraw`, { token, method: "POST" }); setMsg(r.message || "Withdrawn."); if (p === "care_monitoring") changed(); else load(); } catch (e: any) { setErr(`Not changed. ${e.message}`); }
+  };
   return (
     <div><button className="btn" onClick={back}>← Back</button><h1 className="pt-h1">Your choices</h1>
       {msg && <div className="banner ok">{msg}</div>}
+      {err && <p className="error" role="alert">{err}</p>}
+      {error ? <LoadError message={error} retry={load} /> : !data && <Loading />}
       {Object.entries(c).map(([k, v]: any) => (
         <div className="card" key={k}><b>{k.replace(/_/g, " ")}</b><p className="note">{v.status} · {fmt(v.at)} · {v.given_by}</p>
           {v.status === "given" && !k.startsWith("caregiver:") && <button className="btn" onClick={() => withdraw(k)}>Withdraw</button>}</div>))}
@@ -388,53 +457,58 @@ function MyConsents({ token, back }: any) {
 
 const SCOPE_LABEL: Record<string, string> = { reminders: "Reminders", plan: "My plan", medicines: "My medicines", symptoms: "Report symptoms for me", results: "Test results", messages: "Messages with the team" };
 function Caregivers({ token, back }: any) {
-  const [rows, setRows] = useState<any[]>([]);
+  const { data: rows, error, reload: load } = useLoad<any[]>(() => call("/caregivers", { token }), [token]);
+  const [err, setErr] = useState("");
   const [f, setF] = useState({ name: "", relationship: "", phone: "" });
   const [scopes, setScopes] = useState<string[]>(["reminders"]);
   const [last, setLast] = useState<any>(null);
-  const load = () => call("/caregivers", { token }).then(setRows);
-  useEffect(() => { load(); }, []);
-  const invite = async () => { setLast(await call("/caregivers", { token, body: { ...f, scopes } })); setF({ name: "", relationship: "", phone: "" }); load(); };
-  const revoke = async (id: string) => { await call(`/caregivers/${id}/revoke`, { token, method: "POST" }); load(); };
+  const act = async (fn: () => Promise<void>) => { setErr(""); try { await fn(); } catch (e: any) { setErr(`Not saved. ${e.message}`); } };
+  const invite = () => act(async () => { const r = await call("/caregivers", { token, body: { ...f, scopes } }); setLast({ ...r, name: f.name }); setF({ name: "", relationship: "", phone: "" }); load(); });
+  const revoke = (id: string) => act(async () => { await call(`/caregivers/${id}/revoke`, { token, method: "POST" }); load(); });
   return (
     <div><button className="btn" onClick={back}>← Back</button><h1 className="pt-h1">Who can help me</h1>
-      {rows.map((r) => <div className="card" key={r.id}><b>{r.name}</b> <span className="note">({r.relationship})</span>
+      {error ? <LoadError message={error} retry={load} /> : !rows && <Loading />}
+      {(rows || []).map((r) => <div className="card" key={r.id}><b>{r.name}</b> <span className="note">({r.relationship})</span>
         <p className="note">{r.scopes.map((s: string) => SCOPE_LABEL[s]).join(" · ")}</p>
         <span className={`chip ${r.status === "active" ? "ok" : r.status === "revoked" ? "" : "warn"}`}>{r.status}</span>
         {r.status !== "revoked" && <button className="btn" style={{ marginLeft: 10 }} onClick={() => revoke(r.id)}>Remove access</button>}</div>)}
       <div className="card"><h3>Invite someone</h3>
-        <input className="field" style={{ fontSize: 16, marginBottom: 8 }} placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
-        <input className="field" style={{ fontSize: 16, marginBottom: 8 }} placeholder="Relationship" value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value })} />
-        <input className="field" style={{ fontSize: 16 }} placeholder="Their mobile" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
+        <input className="field" style={{ fontSize: 16, marginBottom: 8 }} aria-label="Name" placeholder="Name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
+        <input className="field" style={{ fontSize: 16, marginBottom: 8 }} aria-label="Relationship" placeholder="Relationship" value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value })} />
+        <input className="field" style={{ fontSize: 16 }} aria-label="Their mobile" placeholder="Their mobile" inputMode="tel" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value })} />
         <p className="label">What may they see or do?</p>
         {Object.entries(SCOPE_LABEL).map(([k, v]) => <label className="toggle" key={k}><span>{v}{k === "results" && <span className="note"> – off unless you choose</span>}</span>
           <input type="checkbox" checked={scopes.includes(k)} onChange={(e) => setScopes(e.target.checked ? [...scopes, k] : scopes.filter((s) => s !== k))} /></label>)}
-        <button className="big primary" disabled={!f.name || f.phone.length < 10} onClick={invite}>Send invitation</button>
-        {last && <p className="banner ok" style={{ marginTop: 10 }}>Invitation code for {f.name || "your caregiver"}: <b className="mono">{last.id}</b></p>}
+        <button className="big primary" disabled={!f.name || !/^\+?[0-9]{10,15}$/.test(f.phone)} onClick={invite}>Create invitation</button>
+        {err && <p className="error" role="alert">{err}</p>}
+        {last && <div className="banner ok" style={{ marginTop: 10 }}>Invitation code for {last.name}: <b className="mono" style={{ wordBreak: "break-all" }}>{last.id}</b><br />PRAANA does not send this for you. Give it to them yourself. They sign in with their own mobile number, open “I am a caregiver with an invitation” and enter this code.</div>}
+        {IS_DEV && <p className="note">Demonstration: use a number from 9990000100 to 9990000199 for a synthetic caregiver.</p>}
       </div>
     </div>
   );
 }
 
 function Privacy({ token, back }: any) {
-  const [s, setS] = useState<any>(null);
+  const { data: s, error, reload } = useLoad(() => call("/me/data-summary", { token }), [token]);
+  const [err, setErr] = useState("");
   const [type, setType] = useState("access");
   const [detail, setDetail] = useState("");
   const [msg, setMsg] = useState("");
-  useEffect(() => { call("/me/data-summary", { token }).then(setS); }, []);
-  const send = async () => { const r = await call("/rights-requests", { token, body: { type, detail } }); setMsg(r.note || "Request received. The data-protection officer will reply."); setDetail(""); };
+  const send = async () => { setErr(""); try { const r = await call("/rights-requests", { token, body: { type, detail } }); setMsg(r.note || "Request received. The data-protection officer will reply."); setDetail(""); } catch (e: any) { setErr(`Not sent. ${e.message}`); } };
   return (
     <div><button className="btn" onClick={back}>← Back</button><h1 className="pt-h1">Privacy</h1>
+      {error ? <LoadError message={error} retry={reload} /> : !s && <Loading />}
       {s && <div className="card"><h3>What PRAANA holds about you</h3>
         <p className="note">{s.observations} health entries · {s.episodes} care episode(s)</p>
         <h3 style={{ marginTop: 10 }}>Recently viewed by</h3>
         {s.recent_access.slice(0, 8).map((r: any, i: number) => <div className="list-row" key={i}><span>{r.role} · {r.what}</span><span className="note">{fmt(r.when)}</span></div>)}</div>}
       <div className="card"><h3>Make a request</h3>
-        <select className="field" style={{ fontSize: 16 }} value={type} onChange={(e) => setType(e.target.value)}>
+        <select className="field" aria-label="Type of request" style={{ fontSize: 16 }} value={type} onChange={(e) => setType(e.target.value)}>
           <option value="access">See my information</option><option value="correction">Correct my information</option><option value="erasure">Delete my information</option>
           <option value="grievance">Complaint</option><option value="nomination">Nominate someone to act for me</option></select>
-        <textarea className="field" style={{ marginTop: 8 }} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Tell us more" />
+        <textarea className="field" aria-label="Details" style={{ marginTop: 8 }} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Tell us more" />
         <button className="big primary" disabled={detail.length < 3} onClick={send}>Send request</button>
+        {err && <p className="error" role="alert">{err}</p>}
         {msg && <p className="banner ok" style={{ marginTop: 10 }}>{msg}</p>}</div>
     </div>
   );

@@ -49,6 +49,9 @@ jobs:
       - name: Apply pending migrations
         run: alembic upgrade head
 
+      - name: Load reference data (privacy notice, lessons, dictionary, DRAFT rules – adds only what is missing)
+        run: python -m app.seed reference
+
       - name: Verify alerts table and migration revision
         run: |
           python - <<'PY'

@@ -14,6 +14,15 @@ from app.core.db import get_db
 from app.core.security import Principal, current_principal, require_roles
 
 router = APIRouter(tags=["People, consent and privacy"])
+
+
+def _registered(db: Session, p: Principal) -> m.Person:
+    person = person_for_user(db, p)
+    if not person:
+        raise HTTPException(409, "Registration not found – please visit the clinic navigator")
+    return person
+
+
 PURPOSES = {
     "care_monitoring": "Care coordination and remote monitoring by your hospital team",
     "notifications_sms": "Reminders and messages by SMS / voice call",
@@ -46,7 +55,7 @@ def register(body: PersonIn, db: Session = Depends(get_db), p: Principal = Depen
         if clash:
             return {"id": clash.id, "existing": True}
     person = m.Person(full_name=body.full_name, mrn=body.mrn, dob=body.dob, sex=body.sex, phone=body.phone, language=body.language,
-                      is_synthetic=get_settings().is_dev)
+                      is_synthetic=get_settings().is_dev or p.user.is_synthetic)  # a demo navigator can only create demo patients
     db.add(person)
     db.flush()
     audit(db, p, "create", "person", person.id, person.id, {})
@@ -81,7 +90,7 @@ class Prefs(BaseModel):
 
 @router.patch("/me/preferences", summary="Update language and channel preferences (RUL-062)")
 def prefs(body: Prefs, db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     for k, v in body.model_dump(exclude_none=True).items():
         setattr(person, k, v)
     if body.device_access in ("basic_phone", "no_phone") and "ivr" not in (person.channels or []):
@@ -95,6 +104,8 @@ def prefs(body: Prefs, db: Session = Depends(get_db), p: Principal = Depends(req
 def notice(language: str, db: Session = Depends(get_db)):
     n = db.execute(select(m.Notice).where(m.Notice.language == language).order_by(m.Notice.version.desc())).scalars().first() or \
         db.execute(select(m.Notice).where(m.Notice.language == "en").order_by(m.Notice.version.desc())).scalars().first()
+    if not n:
+        raise HTTPException(503, "The privacy notice has not been loaded on this server yet, so sign-in cannot continue. Please tell the PRAANA team.")
     return {"version": n.version, "language": n.language, "summary": n.summary, "detail": n.detail, "validation_status": n.validation_status,
             "purposes": PURPOSES, "requested_language": language, "fallback": n.language != language}
 
@@ -111,7 +122,7 @@ class ConsentIn(BaseModel):
 @router.post("/consents", summary="Record purpose-specific consent decisions (no bundling; DPDP-004)")
 def give_consent(body: ConsentIn, db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     if p.role == "patient":
-        person = person_for_user(db, p)
+        person = _registered(db, p)
     elif p.role == "coordinator" and body.person_id:
         person = check_person(db, p, body.person_id)
         if body.given_by == "self":
@@ -150,12 +161,12 @@ def has_consent(db, person_id, purpose="care_monitoring") -> bool:
 
 @router.get("/consents", summary="My current consents")
 def my_consents(db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    return current_consents(db, person_for_user(db, p).id)
+    return current_consents(db, _registered(db, p).id)
 
 
 @router.post("/consents/{purpose}/withdraw", summary="Withdraw consent as easily as it was given (DPDP-005)")
 def withdraw(purpose: str, db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     if purpose not in PURPOSES:
         raise HTTPException(404)
     db.add(m.Consent(person_id=person.id, purpose=purpose, status="withdrawn", notice_version="-", language=person.language, recorded_by=p.id))
@@ -184,7 +195,7 @@ def invite(body: CaregiverIn, db: Session = Depends(get_db), p: Principal = Depe
     bad = set(body.scopes) - set(SCOPES)
     if bad:
         raise HTTPException(422, f"Unknown scopes {bad}")
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     link = m.CaregiverLink(person_id=person.id, name=body.name, relationship_=body.relationship, phone=body.phone, scopes=body.scopes)
     db.add(link)
     db.flush()
@@ -197,7 +208,7 @@ def invite(body: CaregiverIn, db: Session = Depends(get_db), p: Principal = Depe
 
 @router.get("/caregivers", summary="Who can help me")
 def list_caregivers(db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     rows = db.execute(select(m.CaregiverLink).where(m.CaregiverLink.person_id == person.id)).scalars().all()
     return [{"id": c.id, "name": c.name, "relationship": c.relationship_, "phone": c.phone, "scopes": c.scopes, "status": c.status} for c in rows]
 
@@ -208,7 +219,7 @@ class ScopeIn(BaseModel):
 
 @router.patch("/caregivers/{link_id}", summary="Change caregiver scopes")
 def change_scopes(link_id: str, body: ScopeIn, db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     link = db.get(m.CaregiverLink, link_id)
     if not link or link.person_id != person.id:
         raise HTTPException(404)
@@ -223,7 +234,7 @@ def change_scopes(link_id: str, body: ScopeIn, db: Session = Depends(get_db), p:
 
 @router.post("/caregivers/{link_id}/revoke", summary="Revoke caregiver access – sessions end immediately (TST-081)")
 def revoke(link_id: str, db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     link = db.get(m.CaregiverLink, link_id)
     if not link or link.person_id != person.id:
         raise HTTPException(404)
@@ -242,7 +253,7 @@ class RightsIn(BaseModel):
 
 @router.post("/rights-requests", summary="Access / correction / erasure / grievance / nomination (DPDP-014–017)")
 def rights(body: RightsIn, db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     r = m.RightsRequest(person_id=person.id, type=body.type, detail=body.detail)
     db.add(r)
     db.flush()
@@ -257,7 +268,7 @@ def rights(body: RightsIn, db: Session = Depends(get_db), p: Principal = Depends
 @router.get("/rights-requests", summary="My requests / DPO queue")
 def rights_list(db: Session = Depends(get_db), p: Principal = Depends(current_principal)):
     if p.role == "patient":
-        person = person_for_user(db, p)
+        person = _registered(db, p)
         q = select(m.RightsRequest).where(m.RightsRequest.person_id == person.id)
     elif p.role in ("dpo", "governance_lead"):
         q = select(m.RightsRequest)
@@ -269,7 +280,7 @@ def rights_list(db: Session = Depends(get_db), p: Principal = Depends(current_pr
 
 @router.get("/me/data-summary", summary="Access right: summary of my data and who has seen it (DPDP-015)")
 def data_summary(db: Session = Depends(get_db), p: Principal = Depends(require_roles("patient"))):
-    person = person_for_user(db, p)
+    person = _registered(db, p)
     eps = [e.id for e in db.execute(select(m.Episode).where(m.Episode.person_id == person.id)).scalars()]
     n_obs = db.query(m.Observation).filter(m.Observation.episode_id.in_(eps)).count() if eps else 0
     views = db.execute(select(m.AuditEvent).where(m.AuditEvent.person_id == person.id, m.AuditEvent.action == "view")

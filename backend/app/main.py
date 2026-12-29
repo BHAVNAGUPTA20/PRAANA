@@ -111,8 +111,13 @@ def health_db():
             c.execute(text("select 1"))
             rev = c.execute(text("select version_num from alembic_version")).scalar()
             rules = c.execute(text("select count(*) from rule_versions")).scalar()
+            notices = c.execute(text("select count(*) from notices")).scalar()
+            lessons = c.execute(text("select count(*) from education_items")).scalar()
             demo = c.execute(text("select count(*) from users where is_synthetic")).scalar()
-        return {"database": "ok", "schema_revision": rev, "rules_seeded": rules, "synthetic_users": demo,
+        return {"database": "ok", "schema_revision": rev, "rules_seeded": rules, "notices": notices, "education_items": lessons,
+                # Patients cannot get past the consent screen without these rows: python -m app.seed reference
+                "reference_data": "ok" if rules and notices and lessons else "missing",
+                "synthetic_users": demo,
                 "demo_mode": s.demo_mode, "cors_origins": [o.strip() for o in s.cors_origins.split(",")]}
     except Exception as e:  # report the class of failure only
         log.exception("database health check failed")

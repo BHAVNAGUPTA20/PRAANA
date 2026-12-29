@@ -7,3 +7,5 @@ frontend/android/app/build/
 **/__pycache__/
 .pytest_cache/
 frontend/e2e/shots/FAIL_*
+frontend/next-env.d.ts
+frontend/tsconfig.tsbuildinfo
