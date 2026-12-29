@@ -1,0 +1,33 @@
+name: PRAANA provision synthetic demo patients
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: praana-synthetic-demo-provision
+  cancel-in-progress: false
+
+jobs:
+  provision:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      PRAANA_DATABASE_URL: ${{ secrets.PRAANA_DATABASE_URL }}
+      PRAANA_DEMO_MODE: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && pip install -r requirements.txt
+      - name: Provision only synthetic patient identities
+        run: python -m app.seed_synthetic_patients
